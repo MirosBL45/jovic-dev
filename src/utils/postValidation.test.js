@@ -4,7 +4,9 @@ import {
   MAX_IMAGE_BYTES,
   getBase64DecodedSize,
   pickPostFields,
+  pickPostUpdateFields,
   validatePost,
+  validatePostUpdate,
 } from "./postValidation";
 
 // A base64 image whose decoded size is exactly `bytes`.
@@ -96,6 +98,93 @@ describe("validatePost", () => {
     expect(validatePost(validPost({ imagesecond: imageOfSize(MAX_IMAGE_BYTES + 1) }))).toBe(
       "The second image is too large. Please select an image smaller than 1MB."
     );
+  });
+});
+
+// An edit: the text fields, without the slug and without images.
+function validUpdate(overrides = {}) {
+  const text = validPost();
+  delete text.slug;
+  delete text.image;
+  delete text.imagesecond;
+  return { ...text, ...overrides };
+}
+
+describe("validatePostUpdate", () => {
+  it("accepts an edit without images, so the current images stay", () => {
+    expect(validatePostUpdate(validUpdate())).toBeNull();
+    expect(validatePostUpdate(validUpdate({ image: "", imagesecond: null }))).toBeNull();
+  });
+
+  it("accepts an edit with one or both new images", () => {
+    expect(validatePostUpdate(validUpdate({ image: imageOfSize(100) }))).toBeNull();
+    expect(
+      validatePostUpdate(
+        validUpdate({ image: imageOfSize(100), imagesecond: imageOfSize(MAX_IMAGE_BYTES, "webp") })
+      )
+    ).toBeNull();
+  });
+
+  it("checks a new image like a new post does", () => {
+    expect(validatePostUpdate(validUpdate({ image: imageOfSize(MAX_IMAGE_BYTES + 1) }))).toBe(
+      "The first image is too large. Please select an image smaller than 1MB."
+    );
+    expect(validatePostUpdate(validUpdate({ imagesecond: "https://example.com/a.png" }))).toBe(
+      "The second image must be a PNG, JPEG, WebP or GIF image."
+    );
+    expect(validatePostUpdate(validUpdate({ image: { $ne: null } }))).toBe(
+      "The first image must be a PNG, JPEG, WebP or GIF image."
+    );
+  });
+
+  it("requires every text field", () => {
+    for (const name of Object.keys(validUpdate())) {
+      expect(validatePostUpdate(validUpdate({ [name]: undefined }))).toBe(ALL_FIELDS_REQUIRED);
+      expect(validatePostUpdate(validUpdate({ [name]: "   " }))).toBe(ALL_FIELDS_REQUIRED);
+    }
+    expect(validatePostUpdate(null)).toBe(ALL_FIELDS_REQUIRED);
+  });
+
+  it("does not need the slug and ignores a wrong one", () => {
+    expect(validatePostUpdate(validUpdate({ slug: "a".repeat(100) }))).toBeNull();
+  });
+
+  it("checks the lengths like a new post does", () => {
+    expect(validatePostUpdate(validUpdate({ title: "a".repeat(76) }))).toBe(
+      "Main Title must be 2–75 characters."
+    );
+    expect(validatePostUpdate(validUpdate({ content2: "a" }))).toBe(
+      "Content 2 must be 2–2000 characters."
+    );
+  });
+});
+
+describe("pickPostUpdateFields", () => {
+  it("keeps only the fields an edit may change", () => {
+    const picked = pickPostUpdateFields({
+      ...validPost(),
+      username: "Someone else",
+      ownerId: "google:admin",
+      approved: true,
+      createdAt: "2020-01-01",
+      _id: "x",
+    });
+    expect(Object.keys(picked).sort()).toEqual(
+      [...Object.keys(validUpdate()), "image", "imagesecond"].sort()
+    );
+    expect(picked).not.toHaveProperty("slug");
+    expect(picked).not.toHaveProperty("approved");
+  });
+
+  it("leaves out images that are not sent", () => {
+    const picked = pickPostUpdateFields(validUpdate({ image: "", imagesecond: undefined }));
+    expect(picked).not.toHaveProperty("image");
+    expect(picked).not.toHaveProperty("imagesecond");
+  });
+
+  it("returns empty text fields for a body that is not an object", () => {
+    expect(pickPostUpdateFields(null).title).toBeUndefined();
+    expect(pickPostUpdateFields("text")).not.toHaveProperty("image");
   });
 });
 

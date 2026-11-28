@@ -1,0 +1,112 @@
+.previousPosts {
+  flex-basis: 50%;
+}
+
+.posts {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 50px;
+}
+
+.post {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  margin-bottom: 50px;
+  position: relative;
+}
+.post h4 {
+  flex-basis: 60%;
+  font-size: var(--ms-font);
+}
+
+.awaiting {
+  display: block;
+  margin-top: 8px;
+  font-size: var(--small-font);
+  font-weight: 500;
+  color: var(--main-color);
+}
+
+.edit {
+  flex-shrink: 0;
+}
+
+.imgContainer {
+  width: 200px;
+  height: 100px;
+  position: relative;
+  border-radius: var(--sm-border-radius);
+  overflow: hidden;
+}
+.imgContainer img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+
+.delete {
+  position: absolute;
+  top: -25px;
+  left: -25px;
+  font-size: var(--mbs-font);
+  cursor: pointer;
+  color: red;
+  transition: var(--transition);
+}
+.delete:hover {
+  transform: scale(1.1);
+  color: rgb(221, 60, 221);
+}
+
+.displayed {
+  margin-top: 150px;
+  font-size: var(--mb-font);
+}
+
+/* MEDIA QUERIES (large screens) */
+@media screen and (max-width: 1024px) {
+  .post {
+    gap: 20px;
+  }
+  .post h4 {
+    font-size: var(--regular-font);
+  }
+  .posts {
+    gap: 40px;
+  }
+}
+/* MEDIA QUERIES (medium/small screens) */
+@media screen and (max-width: 850px) {
+  .post {
+    padding: 0 20px;
+    gap: 15px;
+    margin-bottom: 30px;
+  }
+  .delete {
+    top: -16px;
+    left: 0px;
+    font-size: var(--mb-font);
+  }
+  .posts {
+    gap: 30px;
+  }
+}
+/* MEDIA QUERIES (very small screens) */
+@media screen and (max-width: 450px) {
+  .post {
+    flex-direction: column;
+    gap: 25px;
+    padding: 0 0;
+    margin-bottom: 20px;
+  }
+  .post h4 {
+    text-align: center;
+  }
+  .delete {
+    position: relative;
+  }
+  .posts {
+    gap: 5px;
+  }
+}

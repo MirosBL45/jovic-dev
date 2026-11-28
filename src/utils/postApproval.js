@@ -13,6 +13,14 @@ export function publicPostFilter(slug) {
   return { slug, approved: true };
 }
 
+// A post was edited when it changed after it was created. Approving changes a post too,
+// but an approved post is not awaiting approval, so in that list this means an edit.
+export function isEditedPost(post) {
+  const createdAt = Date.parse(post?.createdAt);
+  const updatedAt = Date.parse(post?.updatedAt);
+  return Number.isFinite(createdAt) && Number.isFinite(updatedAt) && updatedAt > createdAt;
+}
+
 // ?pending=1 wins over ?mine=1; without either it is the public list.
 export function readListKind(searchParams) {
   if (searchParams.get("pending") === "1") {

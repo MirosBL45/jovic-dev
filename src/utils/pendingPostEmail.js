@@ -6,9 +6,9 @@ import { PUBLIC_BASE, SERVICE_BASE, TEMPLATE_BASE } from "./constants";
 export const DASHBOARD_URL = "https://miroslavjovic.com/dashboard";
 
 // The same template as the contact form, so the fields are user_name, user_email and message.
-export function buildPendingPostEmail({ title, username, slug, email }) {
+export function buildPendingPostEmail({ title, username, slug, email, edited = false }) {
   return {
-    user_name: "Blog: new post awaiting approval",
+    user_name: edited ? "Blog: edited post awaiting approval" : "Blog: new post awaiting approval",
     user_email: email ?? "",
     message: [
       `Title: ${title}`,

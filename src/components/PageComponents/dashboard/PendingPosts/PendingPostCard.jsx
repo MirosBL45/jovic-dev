@@ -7,6 +7,7 @@ import { useState } from "react";
 import ClickButton from "@/components/CustomInputs/Buttons/ClickButton";
 import SlugCard from "@/app/blog/[slug]/SlugCard";
 import { formatDate } from "@/utils/GeneralFunctions";
+import { isEditedPost } from "@/utils/postApproval";
 
 // style
 import styles from "./PendingPosts.module.css";
@@ -39,7 +40,10 @@ function PendingPostCard({ post, busy, onApprove, onDelete }) {
   return (
     <article className={styles.card}>
       <header className={styles.cardHeader}>
-        <h4>{post.title}</h4>
+        <h4>
+          {post.title}
+          {isEditedPost(post) && <span className={styles.edited}>Edited</span>}
+        </h4>
         <p className={styles.meta}>
           by <span>{post.username}</span> from{" "}
           <time>{post.createdAt && formatDate(post.createdAt)}</time>

@@ -23,6 +23,14 @@
   }
 }
 
+.edited {
+  display: block;
+  margin-top: 8px;
+  font-size: var(--small-font);
+  font-weight: 500;
+  color: var(--main-color);
+}
+
 .meta {
   color: var(--dark-gray-color);
 

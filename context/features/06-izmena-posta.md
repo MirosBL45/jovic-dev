@@ -41,5 +41,5 @@ Faza 3, fajl 2/2. Blog dobija i Update, pa je CRUD kompletan. Autor menja svoj p
 
 ## Reference
 
-- @context/features/02-zastita-api-ja.md
-- @context/features/05-odobravanje-postova.md
+- @context/features/02-zastita-api-ja-done.md
+- @context/features/05-odobravanje-postova-done.md
