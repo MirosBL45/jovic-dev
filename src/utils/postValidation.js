@@ -20,6 +20,9 @@ export const POST_IMAGE_FIELDS = [
   { name: "imagesecond", label: "The second image" },
 ];
 
+// The slug never changes after the post is created, so an edit has no slug.
+export const POST_UPDATE_TEXT_FIELDS = POST_TEXT_FIELDS.filter((field) => field.name !== "slug");
+
 const POST_FIELD_NAMES = [...POST_TEXT_FIELDS, ...POST_IMAGE_FIELDS].map((field) => field.name);
 
 const IMAGE_DATA_URL = /^data:image\/(?:png|jpeg|webp|gif);base64,([A-Za-z0-9+/]*={0,2})$/;
@@ -48,29 +51,69 @@ function validateImage(value, label) {
   return null;
 }
 
-// Returns null for a valid post, otherwise the message to show to the user.
-export function validatePost(post) {
-  const fields = pickPostFields(post);
+function isFilledString(value) {
+  return typeof value === "string" && value.trim() !== "";
+}
 
-  const missing = POST_FIELD_NAMES.some(
-    (name) => typeof fields[name] !== "string" || fields[name].trim() === ""
-  );
-  if (missing) {
-    return ALL_FIELDS_REQUIRED;
-  }
-
-  for (const { name, label, min, max } of POST_TEXT_FIELDS) {
+function validateTextLengths(fields, textFields) {
+  for (const { name, label, min, max } of textFields) {
     if (!isInputLengthValid(fields[name], min, max)) {
       return `${label} must be ${min}–${max} characters.`;
     }
   }
+  return null;
+}
 
+// Checks only the images that are in `fields`.
+function validateImages(fields) {
   for (const { name, label } of POST_IMAGE_FIELDS) {
-    const imageError = validateImage(fields[name], label);
-    if (imageError) {
-      return imageError;
+    if (name in fields) {
+      const imageError = validateImage(fields[name], label);
+      if (imageError) {
+        return imageError;
+      }
     }
   }
-
   return null;
+}
+
+// Returns null for a valid post, otherwise the message to show to the user.
+export function validatePost(post) {
+  const fields = pickPostFields(post);
+
+  if (!POST_FIELD_NAMES.every((name) => isFilledString(fields[name]))) {
+    return ALL_FIELDS_REQUIRED;
+  }
+
+  return validateTextLengths(fields, POST_TEXT_FIELDS) ?? validateImages(fields);
+}
+
+// An image that is missing or empty is not sent, so the post keeps its current image.
+function isImageSent(value) {
+  return value !== undefined && value !== null && value !== "";
+}
+
+// The fields an edit may change: never the slug, and an image only when a new one is sent.
+export function pickPostUpdateFields(body) {
+  const source = body && typeof body === "object" ? body : {};
+  const fields = Object.fromEntries(
+    POST_UPDATE_TEXT_FIELDS.map(({ name }) => [name, source[name]])
+  );
+  for (const { name } of POST_IMAGE_FIELDS) {
+    if (isImageSent(source[name])) {
+      fields[name] = source[name];
+    }
+  }
+  return fields;
+}
+
+// The same rules as validatePost, but without the slug and with optional images.
+export function validatePostUpdate(update) {
+  const fields = pickPostUpdateFields(update);
+
+  if (!POST_UPDATE_TEXT_FIELDS.every(({ name }) => isFilledString(fields[name]))) {
+    return ALL_FIELDS_REQUIRED;
+  }
+
+  return validateTextLengths(fields, POST_UPDATE_TEXT_FIELDS) ?? validateImages(fields);
 }

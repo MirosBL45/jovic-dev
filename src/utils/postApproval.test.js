@@ -3,6 +3,7 @@ import {
   PENDING_POSTS_FILTER,
   PUBLIC_POSTS_FILTER,
   isApprovalBody,
+  isEditedPost,
   ownPostsFilter,
   publicPostFilter,
   readListKind,
@@ -25,6 +26,25 @@ describe("list filters", () => {
 
   it("one public post must be approved", () => {
     expect(publicPostFilter("my-post")).toEqual({ slug: "my-post", approved: true });
+  });
+});
+
+describe("isEditedPost", () => {
+  const createdAt = "2026-11-28T10:00:00.000Z";
+
+  it("is false for a post that did not change after it was created", () => {
+    expect(isEditedPost({ createdAt, updatedAt: createdAt })).toBe(false);
+  });
+
+  it("is true for a post that changed after it was created", () => {
+    expect(isEditedPost({ createdAt, updatedAt: "2026-11-28T10:05:00.000Z" })).toBe(true);
+  });
+
+  it("is false when a date is missing or not a date", () => {
+    expect(isEditedPost({ createdAt })).toBe(false);
+    expect(isEditedPost({ updatedAt: createdAt })).toBe(false);
+    expect(isEditedPost({ createdAt: "x", updatedAt: "y" })).toBe(false);
+    expect(isEditedPost(null)).toBe(false);
   });
 });
 

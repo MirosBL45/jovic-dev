@@ -1,4 +1,4 @@
-# Current Feature: Fix — Login redirect
+# Current Feature: 06 — Izmena posta (Update)
 
 ## Status
 
@@ -10,23 +10,41 @@ Completed
 
 <!-- Goals & requirements -->
 
-- Posle prijave (Google i email + lozinka) korisnik ide pravo na `/dashboard`, bez trenutnog prikaza prazne forme na `/dashboard/login`
-- `callbackUrl: "/dashboard"` u oba `signIn` poziva u `LoginClient.jsx`; neuspešna prijava i dalje ide na `/dashboard/login?error=...` (`pages.error`) sa istom porukom
-- `login/page.jsx` (serverska): `getServerSession` → ako postoji sesija, `redirect("/dashboard")` iz `next/navigation`, pa ulogovan korisnik na `/dashboard/login` ne dobija formu
-- Postojeći `useEffect` sa `router.push` u `LoginClient.jsx` ostaje kao rezerva; komentari se ne diraju; izgled ostaje isti
-- Ručni test lokalno (dev baza): login Google, login email + lozinka, pogrešna lozinka (poruka ispod forme), otvaranje `/dashboard/login` kad si već ulogovan, logout
+- Blog dobija Update, pa je CRUD kompletan; menja samo vlasnik posta (`ownerId`), admin ne menja tuđe postove (on ih odobrava ili briše)
+- Pravilo „ko sme da menja" kao čista funkcija u `src/utils/postPermissions.js` (npr. `canEditPost`), sa testom
+- `PUT /api/posts/[slug]`: bez sesije 401; post ne postoji 404; nije vlasnik 403
+- Ista polja i ista validacija kao pri pravljenju (`postValidation.js`); slike su pri izmeni opcione — ako nisu poslate, ostaju postojeće, ako jesu, važi limit od 1 MB
+- `slug`, `ownerId`, `username` i `createdAt` se ne menjaju; `slug` iz body-ja se ignoriše
+- Posle izmene `approved = true` ako je autor admin, inače `false` — post ne-admina nestaje sa javnog bloga dok ga vlasnik ponovo ne odobri (samo jedna verzija posta)
+- Dashboard: dugme „Edit" na svakom svom postu
+- Ista forma služi za izmenu: naslov „Edit Post" umesto „Add New Post", popunjena postojećim vrednostima, prikazane trenutne slike, slug zaključan, dugme „Save changes" (dok se čuva „Saving changes..."), dugme „Cancel" vraća formu u režim pravljenja
+- Novi klijentski delovi (dugme „Edit", režim izmene) kao posebne komponente, po pravilu server/klijent
+- Provera `res.ok`, greške i Popup-ovi isto kao kod pravljenja
+- Posle izmene ne-admina: oznaka „Awaiting approval" i EmailJS obaveštenje vlasniku, sa naznakom u poruci da je u pitanju izmena (`pendingPostEmail.js`)
+- Admin sekcija: izmenjen post se pojavljuje među postovima na čekanju sa naznakom da je izmenjen
+- Vitest: ko sme da menja, koja polja se prihvataju, `approved` posle izmene, opcione slike
+- Ručni test (dev baza): test korisnik menja svoj odobren post → nestaje sa `/blog`, ima oznaku čekanja, vlasniku stiže mejl, posle odobrenja je na `/blog` nova verzija sa istim slug-om; izmena bez novih slika zadržava stare; `fetch` PUT na tuđi post iz konzole → 403; vlasnik menja svoj post → izmena odmah na `/blog`
 - `npm run lint`, `npm run test` i `npm run build` prolaze
 
 ## Notes
 
 <!-- Any extra notes -->
 
-- Prijavio vlasnik (27.11.2026.) na produkciji: posle prijave se na trenutak vidi prazna forma za login, pa se prelazi na dashboard; isto za Google i za email + lozinku
-- Uzrok: `signIn` bez `callbackUrl` u next-auth v4 vraća na `window.location.href` (`/dashboard/login`), uz novo učitavanje stranice; `SessionProvider` nema sesiju sa servera, pa je status prvo `loading`, a kad postane `authenticated`, `LoginClient` iscrtava formu dok `useEffect` ne pozove `router.push("/dashboard")` i dok server ne pripremi dinamičku `/dashboard`
-- Odluka vlasnika (27.11.2026.): popravka odmah, na grani `fix/login-redirect` iz `develop`-a (opcija 1), umesto u feature-u 10
-- Next 16 `redirect()` u serverskoj komponenti baca `NEXT_REDIRECT`; u streaming kontekstu (login ima `loading.jsx`) šalje meta tag za preusmeravanje na klijentu umesto 307
-- Obrnuti smer (neulogovan na `/dashboard` → login) nije deo ovog fix-a: tamo se ne vidi forma, nego kratko „Loading User..."
-- Ručni test vlasnika (27.11.2026.): Google i email + lozinka bez blica forme, pogrešna lozinka daje poruku, `/dashboard/login` kad si ulogovan prebacuje na dashboard, logout radi
+- Odluke vlasnika (04.11.2026.): izmena ne-admina čeka novo odobrenje; slug se ne menja posle kreiranja; izmenjen post nestaje sa javnog bloga dok ga vlasnik ponovo ne odobri, bez čuvanja dve verzije; tekstovi „Edit", „Edit Post", „Save changes", „Saving changes...", „Cancel"
+- Iz spec-a: ako izdvajanje forme iz `DashboardClient.jsx` u posebnu komponentu znači premeštanje postojećih komentara → pitati vlasnika pre toga
+- Odluka vlasnika (28.11.2026.): forma se izdvaja u posebnu komponentu koja služi i za pravljenje i za izmenu; `DashboardClient.jsx` sme da se iseče na manje komponente, a postojeći komentari se premeštaju uz svoj kod, uz nove komentare gde je potrebno
+- Odobreni tekstovi (28.11.2026.): 403 „You can only edit your own posts.", neuspela izmena „Something went wrong. Your changes were not saved.", naznaka u admin sekciji „Edited", naslov mejla „Blog: edited post awaiting approval"
+- `DashboardClient.jsx` ima 471 liniju; forma je nekontrolisana (`e.target[i].value`), oba file input-a imaju `required`, a `areAllFieldsFilled` proverava sva polja osim dugmeta, uključujući i file input-e — u režimu izmene prazan file input ne sme da znači „nije popunjeno"
+- `validatePost` traži obe slike i `slug`; za izmenu treba varijanta bez `slug`-a i sa opcionim slikama, u istom modulu, da browser i server dele pravila
+- Lista `?mine=1` već vraća cele postove sa slikama, pa forma može da se popuni bez novog zahteva
+- Oznaka „izmenjen" u admin sekciji može da se izvede iz `updatedAt > createdAt`: migracija iz 05 je išla preko native driver-a (ne pomera `updatedAt`), a odobravanje pomera `updatedAt`, ali odobren post nije na čekanju; post na čekanju ima `updatedAt > createdAt` samo ako je izmenjen — bez promene šeme i bez migracije
+- Blog stranice čitaju sa `cache: "no-store"`, pa je izmena admina odmah vidljiva na `/blog`
+- Implementacija (28.11.2026.): `DashboardClient.jsx` je isečen na `OwnPosts`, `PostForm` (+ `PostFormPart`, `useSavePost`) i `PostImageInput`, a stilovi su podeljeni po komponentama bez promene pravila. Postojeći komentari su premešteni doslovno; dva ista komentara „check file size" iz dve iste funkcije za sliku su sada jedan, jer je i funkcija jedna
+- „Cancel" stoji pre „Save changes", jer `handleSubmit` uzima sva polja osim poslednjeg elementa forme (dugme za slanje); `ClickButton` je dobio opcioni `type`, pa „Cancel" ne šalje formu
+- Klik na „Edit" skroluje do naslova forme (na telefonu je lista ispod forme)
+- `PUT` proverava 404 i 403 pre validacije, pa `fetch` na tuđi post iz konzole uvek daje 403
+- Posle review-a (28.11.2026.): `PUT` vraća 404 i kad je post obrisan između provere vlasnika i upisa (`matchedCount === 0`)
+- Ručni test vlasnika (28.11.2026.): izmena test korisnika (oznaka čekanja, nestaje sa `/blog`, mejl, stare slike ostaju), „Edited" i odobrenje u admin sekciji, izmena admina odmah na `/blog`, „Cancel", pravljenje novog posta; `fetch` PUT iz konzole: tuđi post 403, svoj post sa praznim body-jem 400
 - Iz 02: u dev bazi postoji test korisnik `imgtest210028`
 - Iz 01: lokalni build sa `$env:NEXT_PUBLIC_NAME_OF_LINK = 'https://jovic-dev.vercel.app'; npm run build` (do feature-a 10)
 
@@ -87,3 +105,9 @@ Istog dana je odobravanje pušteno u produkciju. Preview build sa razvojne grane
 ### Friday, 27.11.2026. | 22:14 — Preusmeravanje posle prijave
 
 Vlasnik je na produkciji primetio da se posle prijave, preko Google-a ili email-a sa lozinkom, na trenutak vidi prazna forma za prijavu, pa tek onda dashboard. Uzrok je bio što se posle prijave korisnik vraćao na stranicu sa koje je kliknuo, odnosno na stranicu za prijavu, koja se ponovo učitavala. Browser je tek tada saznavao da je korisnik ulogovan, na kratko prikazivao formu i tek onda prelazio na dashboard. Sada prijava vodi pravo na dashboard, a stranica za prijavu već na serveru prebacuje ulogovanog korisnika na dashboard, pa forma ne stigne da se pojavi. Neuspešna prijava i dalje ostaje na stranici za prijavu sa istom porukom, a izgled se nije promenio. Lint, testovi i production build prolaze, a vlasnik je ručno proverio oba načina prijave, pogrešnu lozinku, otvaranje stranice za prijavu kad je već ulogovan i odjavu.
+
+### Saturday, 28.11.2026. | 19:11 — Izmena posta
+
+Blog sada ima i izmenu posta, pa je ceo CRUD na mestu. Post menja samo njegov vlasnik, a vlasnik sajta tuđe postove i dalje samo odobrava ili briše. Server za svaku izmenu proverava prijavu i vlasništvo iz sesije, primenjuje ista pravila kao pri pravljenju posta i prihvata samo polja koja smeju da se menjaju. Slug, autor, vlasnik i datum pravljenja ostaju isti, pa stari linkovi ne pucaju. Slike su pri izmeni opcione: ako se ne izabere nova, ostaje stara, a nova slika i dalje sme da ima najviše 1 MB. Izmena vlasnika sajta se objavljuje odmah. Izmena bilo koga drugog vraća post na čekanje, pa post nestaje sa javnog bloga dok ga vlasnik ponovo ne odobri, a vlasniku stiže mejl da je post izmenjen. U sekciji postova na čekanju izmenjen post ima oznaku „Edited", bez promene šeme baze i bez migracije.
+
+Svaki post u dashboard-u ima dugme „Edit". Ista forma služi za pravljenje i za izmenu: popunjava se vrednostima posta, prikazuje trenutne slike, slug je zaključan, a dugme „Cancel" vraća formu na pravljenje novog posta. Po odluci vlasnika, glavna komponenta dashboard-a je isečena na manje delove: listu postova, formu, deo forme za jednu polovinu posta, polje za sliku i posebnu logiku za čuvanje. Stilovi su podeljeni po tim delovima bez promene pravila, a postojeći komentari su premešteni doslovno uz svoj kod. Odobreni su tekstovi za grešku pri izmeni, zabranu izmene tuđeg posta, oznaku izmenjenog posta i naslov mejla. Pravila pristupa, validacija izmene, oznaka izmenjenog posta i mejl pokriveni su testovima. Lint, testovi, provera stilova i formata i production build prolaze, a vlasnik je ručno proverio ceo tok na dev bazi, uključujući i odbijanje izmene tuđeg posta iz konzole.

@@ -28,6 +28,15 @@ describe("buildPendingPostEmail", () => {
     expect(params.message).toContain(DASHBOARD_URL);
   });
 
+  it("says when the post awaiting approval was edited", () => {
+    expect(buildPendingPostEmail({ ...post, edited: true }).user_name).toBe(
+      "Blog: edited post awaiting approval"
+    );
+    expect(buildPendingPostEmail({ ...post, edited: false }).user_name).toBe(
+      "Blog: new post awaiting approval"
+    );
+  });
+
   it("uses an empty email when the session has none", () => {
     expect(buildPendingPostEmail({ ...post, email: undefined }).user_email).toBe("");
   });

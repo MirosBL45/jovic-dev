@@ -8,6 +8,8 @@ export const MESSAGES = {
   POST_NOT_DELETED: "Something went wrong. The post was not deleted.",
   POST_NOT_FOUND: "This post does not exist.",
   DELETE_FORBIDDEN: "You can only delete your own posts.",
+  EDIT_FORBIDDEN: "You can only edit your own posts.",
+  POST_NOT_UPDATED: "Something went wrong. Your changes were not saved.",
   ADMIN_ONLY: "Only the admin can do this.",
   APPROVE_INVALID: "Only { approved: true } can be sent.",
   POST_NOT_APPROVED: "Something went wrong. The post was not approved.",
