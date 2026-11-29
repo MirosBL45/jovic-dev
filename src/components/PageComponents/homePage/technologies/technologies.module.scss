@@ -8,6 +8,12 @@
   }
 }
 
+// show only the line for the current theme
+:global(html:not(.dark)) .forDarkTheme,
+:global(html.dark) .forLightTheme {
+  display: none;
+}
+
 .allTechnologies {
   display: flex;
   flex-direction: column;

@@ -1,7 +1,7 @@
 // components
 import Navbar from "@/components/PageComponents/navbar/Navbar";
 import Footer from "@/components/PageComponents/footer/Footer";
-import { ThemeProvider } from "../context/ThemeContext";
+import { ThemeProvider } from "next-themes";
 import AuthProvider from "@/components/AuthProvider/AuthProvider";
 import Scroll from "@/components/UIComponents/PageScroll/Scroll";
 
@@ -64,10 +64,16 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <Scroll />
       <body>
-        <ThemeProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          enableColorScheme={false}
+          storageKey="theme-v2"
+        >
           <AuthProvider>
             <div className="container">
               <Navbar />

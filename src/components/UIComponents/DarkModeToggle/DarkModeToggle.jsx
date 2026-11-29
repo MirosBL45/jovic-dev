@@ -1,10 +1,7 @@
 "use client";
 
 // react/next stuff
-import { useContext } from "react";
-
-// context
-import { ThemeContext } from "@/context/ThemeContext";
+import { useTheme } from "next-themes";
 
 // style
 import styles from "./darkModeToggle.module.css";
@@ -14,25 +11,36 @@ import { BsMoonStarsFill } from "react-icons/bs";
 import { ImSun } from "react-icons/im";
 
 function DarkModeToggle({ setIsNavShowing }) {
-  const { toggle, mode } = useContext(ThemeContext);
+  const { resolvedTheme, setTheme } = useTheme();
 
   return (
-    <div
+    <button
+      type="button"
       className={styles.container}
       onClick={() => {
         setIsNavShowing(false);
-        toggle();
+        // set the opposite of the theme that is shown; the choice is remembered
+        setTheme(resolvedTheme === "dark" ? "light" : "dark");
       }}
-      title={mode === "light" ? "Switch to Dark mode" : "Switch to Light mode"}
+      aria-label="Toggle dark mode"
     >
-      <div className={styles.icon}>
+      {/* the server doesn't know the theme, so both titles are rendered and CSS shows the right one */}
+      <span
+        className={`${styles.titleLayer} ${styles.forLightTheme}`}
+        title="Switch to Dark mode"
+      />
+      <span
+        className={`${styles.titleLayer} ${styles.forDarkTheme}`}
+        title="Switch to Light mode"
+      />
+      <span className={styles.icon}>
         <BsMoonStarsFill />
-      </div>
-      <div className={styles.icon}>
+      </span>
+      <span className={styles.icon}>
         <ImSun />
-      </div>
-      <div className={styles.ball} style={mode === "light" ? { left: "4px" } : { right: "3px" }} />
-    </div>
+      </span>
+      <span className={styles.ball} />
+    </button>
   );
 }
 

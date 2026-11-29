@@ -57,7 +57,7 @@
   --xs-width-padding: 15px;
 }
 
-.light {
+body {
   background: var(--white-color);
   color: var(--background);
   transition: 0.7s all ease;

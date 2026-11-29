@@ -11,8 +11,11 @@
   cursor: pointer;
   position: relative;
   transition: var(--transition);
+  background: transparent;
+  color: inherit;
 
-  &:hover {
+  &:hover,
+  &:focus-visible {
     border: 2px solid var(--dark-main-color);
 
     .ball {
@@ -33,7 +36,26 @@
   background: var(--main-color);
   border-radius: 50%;
   position: absolute;
+  left: 4px;
   transition: var(--transition);
+
+  :global(html.dark) & {
+    left: auto;
+    right: 3px;
+  }
+}
+
+// layer over the whole toggle that carries the title for the current theme
+.titleLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+:global(html:not(.dark)) .forDarkTheme,
+:global(html.dark) .forLightTheme {
+  display: none;
 }
 
 /* MEDIA QUERIES (medium and small screens) */
