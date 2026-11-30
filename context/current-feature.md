@@ -1,4 +1,4 @@
-# Current Feature: 07 — Tema i server rendering
+# Current Feature: 08 — Metadata, OG slika i ikonice
 
 ## Status
 
@@ -10,54 +10,67 @@ Completed
 
 <!-- Goals & requirements -->
 
-- Server šalje sadržaj: `<body>` više nije prazan pre JavaScript-a (danas `ThemeProvider` vraća `null` dok ne pročita temu)
-- Tema prelazi na `next-themes`: `ThemeProvider` sa `attribute="class"`, `defaultTheme="system"`, `enableSystem`, klase `light` i `dark` (iste kao u `globals.css`), `<html suppressHydrationWarning>`
-- Nov `storageKey` (npr. `theme-v2`), da posetioci kojima je stara implementacija upisala sistemsku temu u `theme` ponovo prate OS
-- Tema se postavlja pre prvog prikaza, bez bljeska; bez klika sajt prati OS i odmah reaguje na promenu teme u OS-u
-- Toggle: dva stanja, klik postavlja suprotnu temu od prikazane i pamti se; `DarkModeToggle` postaje `<button>` sa `aria-label`, radi sa tastature, izgled isti
-- `src/context/ThemeContext.js`: komponente ne zavise od teme pri renderu na serveru; fajl se svodi na tanak omotač oko `useTheme()` ili se uklanja — pitati vlasnika pre brisanja
-- CSS: klasa je na `<html>` i tamo stoji samo `light` ili samo `dark`; pravila iz `.light` (background, color, transition) prelaze na `body` u `globals.css`, `.dark` ostaje izmena varijabli; omotač `div` sa klasama nestaje
-- Slike i stilovi koji zavise od teme: renderuju se obe verzije, a CSS (`.dark` / `:not(.dark)` u `.module.scss` → `sass:file`) prikazuje pravu — logo u `Navbar.jsx`, tastatura i miš u `Keyboard.jsx`, kvadrat, linija i `hr` u `AboutText.jsx`, linija u `Line.jsx`, kuglica i `title` u `DarkModeToggle.jsx`
-- Logo je iznad fold-a, pa obe verzije smeju odmah; ostale slike ostaju lazy
-- `scripts/check-ssr-html.mjs` + `"check:ssr"`: posle build-a proverava da `<body>` za `/` i `/portfolio` van `<script>` tagova ima naslove (h1–h3) i navigaciju; exit code 1 ako nema
-- Izgled u oba moda ostaje isti
-- Skrol: ponovo probati `data-scroll-behavior="smooth"` na `<html>` i pitati vlasnika da li ostaje
-- `npm run lint`, `npm run test`, `npm run build`, `npm run sass:check` i `npm run check:ssr` prolaze
+- `metadataBase: new URL("https://miroslavjovic.com")` u root layout-u; build bez upozorenja o `metadataBase`
+- Title template u root layout-u: `title: { default, template }` (predlog: default „Miroslav Jović | Frontend Developer", template „%s | Miroslav Jović"); stranice postavljaju samo svoj deo
+- Description: po jedan za svaku javnu stranicu, do ~155 karaktera, bez istog teksta na više stranica; `openGraph` i `twitter` koriste iste vrednosti, definisane jednom
+- Tekstovi: Claude Code predlaže sve nove title i description tekstove (engleski) u tabeli po stranici i čeka odobrenje vlasnika pre upisa
+- OG slika: `src/app/opengraph-image.js` i `twitter-image.js` preko `ImageResponse` iz `next/og`, 1200×630 — ime, „Frontend Developer", logo, boje sajta; vlasnik je gleda lokalno na `/opengraph-image`. Ako nije zadovoljan, pravi je u Figmi, a u projekat ide statički `opengraph-image.png`. `twitter.card` → `summary_large_image`
+- Ikonice po Next konvencijama u `src/app/`: `favicon.ico`, `icon.png`, `apple-icon.png` (180×180), iz `public/smal logo svg Miroslav Jovic Frontend Developer.svg` preko `sharp`-a; blok `icons` iz metadata se uklanja; stari fajlovi u `public/` se ne brišu bez pitanja
+- `src/app/portfolio/[category]/page.jsx`: `generateStaticParams` (`apps`, `games`, `websites` iz `mainPortfolio.js`) i `generateMetadata` sa naslovom i opisom po kategoriji; nepoznata kategorija i dalje 404; build prikazuje rutu kao SSG
+- Dashboard, login i register: title-ovi usklađeni sa template-om (deo tabele za odobrenje), `noindex` ostaje
+- `src/app/sitemap.js`: početna, `/portfolio`, tri kategorije, `/blog`, svi odobreni postovi (`lastModified` iz `updatedAt`, iz baze samo `slug` i `updatedAt`), `/contact`, `/privacy`, `/terms`; bez dashboard, login i register
+- `src/app/robots.js`: dozvoljeno sve osim `/api/`, link ka `https://miroslavjovic.com/sitemap.xml`; dashboard stranice se ne zabranjuju (Google mora da vidi njihov `noindex`)
+- `robots` blok iz root layout-a se briše
+- Canonical: `alternates.canonical` po stranici, relativno; NE u root layout-u
+- Blog post: `generateMetadata` dobija `openGraph` (title, description, `type: "article"`) po template-u; post koristi OG sliku sajta (slika posta je base64)
+- Ostaje kako jeste: `keywords`, `alt` i `title` atributi slika sa imenom, `verification.google`
+- `npm run lint`, `npm run test`, `npm run build` prolaze
 
 ## Notes
 
 <!-- Any extra notes -->
 
-- Audit (30.10.2026.): u build-ovanom HTML-u za `/` i `/portfolio` `<body>` je prazan, van skripti nema nijednog naslova
-- Odluke vlasnika (04.11.2026.): sajt prati OS dok se ne klikne; toggle ima dva stanja; CSS, SCSS i postojeće CSS varijable ostaju
-- Kombinacija klasa `light dark` na istom elementu je bila namerna i radila je (varijable); sa next-themes je zamenjuje pravilo na `body`
-- `<Scroll />` u `<html>` i relativan import u `layout.js` rešava feature 10, osim ako ovaj feature ionako menja te linije
-- Komponente koje danas koriste temu samo zbog slike ne prepravljati u server komponente u ovom feature-u
-- Iz 04: `// eslint-disable-next-line react-hooks/set-state-in-effect` iznad `setMode(stored)` u `ThemeContext.js` se briše kad se fajl prepravi ili ukloni
-- Iz 04 — skrol: Next 16 više sam ne isključuje `scroll-behavior: smooth` (iz `*` u `globals.css`), pa u dev-u stoji upozorenje `missing-data-scroll-behavior`. Sa `data-scroll-behavior="smooth"` su linkovi na sekcije početne sa druge stranice (npr. `/#about` sa bloga) radili tek iz drugog klika; verovatan uzrok je što početna čeka temu. Kad server šalje sadržaj, ponovo probati (Testiranje 7 u spec-u) i pitati vlasnika
-- Stanje koda (29.11.2026.): `next-themes` nije instaliran (aktuelna verzija na npm-u 0.4.6); `ThemeContext.js` ima 46 linija i pet komentara („initially undefined", „check the theme in the localStorage", „check prefers-color-scheme of system", „set the theme in the localStorage", „Until we know what the theme is, don't render anything") — prepravka ili brisanje fajla ih briše, pa pre toga pitati vlasnika
-- `ThemeContext` koristi pet komponenti (`Navbar`, `Keyboard`, `AboutText`, `Line`, `DarkModeToggle`), sve preko `useContext(ThemeContext)` i `mode === "light"`; `layout.js` ga uvozi relativno (`../context/ThemeContext`)
-- `AboutText.jsx` ima zakomentarisan red `// src={mode === 'light' ? Miroslav : MiroslavLight}` — ostaje kakav jeste; `hr` boja je inline `style` sa sirovim `rgba` vrednostima (light `rgba(1, 0, 10, 0.35)`, dark `rgba(255, 255, 255, 0.24)`, dark je isto što i `--footer-line`)
-- `DarkModeToggle.jsx`: kuglica ima inline `style` (`left: 4px` u light, `right: 3px` u dark)
-- `globals.css`: `.light` (linija 60) ima `background: var(--white-color)`, `color: var(--background)`, `transition: 0.7s all ease`
-- Pre implementacije pročitati aktuelni next-themes README (App Router) preko Context7
-- Odluke vlasnika (29.11.2026.): `ThemeContext.js` se briše zajedno sa svojih pet komentara i `eslint-disable` redom, a `layout.js` uvozi `ThemeProvider` direktno iz `next-themes`. Title toggle-a: dva nevidljiva sloja preko toggle-a, svaki sa svojim title-om („Switch to Dark mode" / „Switch to Light mode"), a CSS prikazuje pravi; `aria-label` je stalan, „Toggle dark mode"
-- Odluka vlasnika (29.11.2026.): `Keyboard.jsx` se ne koristi (u `Landing.jsx` su import i `<Keyboard />` zakomentarisani), pa se briše fajl, oba zakomentarisana reda u `Landing.jsx`, klase `.keyboardAndMouse`, `.keyboard` i `.mouse` (sa komentarima uz njih) iz `landing.module.scss`/`.css` i slike obe tastature i oba miša iz `public/homePage/landing/`
-- Odluka vlasnika (29.11.2026.): obrisana je i nekorišćena `keyboard Miroslav Jovic Frontend Developer2.webp`, pa folder `public/homePage/landing/` više ne postoji
-- `next-themes` podrazumevano upisuje `color-scheme` na `<html>`, što menja izgled scrollbar-a i ugrađenih kontrola u dark modu; zato `enableColorScheme={false}`, da izgled ostane isti
-- Implementacija (29.11.2026.): `layout.js` uvozi `ThemeProvider` iz `next-themes` (paket već nosi `"use client"`); `.light` pravilo u `globals.css` je sada `body`. Svaki modul koji zavisi od teme ima `.forLightTheme` / `.forDarkTheme` sa `:global(html:not(.dark))` / `:global(html.dark)` → `display: none`, pa bez JavaScript-a važi light
-- Sa brisanjem `ThemeContext`-a nestali su i komentari-naslovi `// context` iznad tog import-a u `Navbar.jsx`, `AboutText.jsx`, `Line.jsx` i `DarkModeToggle.jsx`
-- `DarkModeToggle`: `<button type="button">`, unutrašnji `div`-ovi su `span` (u `button` ne sme `div`), dodati `background: transparent` i `color: inherit` da dugme izgleda kao pre, a `:focus-visible` dobija isti stil kao `:hover` (globalno `outline: none` bi inače sakrio fokus sa tastature). Klik: `setTheme(resolvedTheme === "dark" ? "light" : "dark")`
-- `hr` u About: light boja `rgba(1, 0, 10, 0.35)` ostaje sirova jer nema varijablu, a dark ide preko `--footer-line` (ista vrednost)
-- `Line.jsx` i `AboutText.jsx` ostaju `"use client"` iako više nemaju hook-ove (napomena iz spec-a); po odluci vlasnika (29.11.2026.) prelazak na server komponente je upisan u feature 10
-- `check:ssr` na starom build-u pada (oba route-a bez naslova i navigacije), na novom prolazi; čista funkcija `findMissingContent` ima test u `scripts/check-ssr-html.test.js`
-- Ručni test vlasnika (29.11.2026.): tema, toggle, slike u oba moda, tastatura, prikaz bez JavaScript-a i skrol bez atributa rade. Sa `data-scroll-behavior="smooth"` link na sekciju sa druge stranice u dev-u i dalje nije radio, pa je atribut privremeno skinut (uzrok i popravka u sledeće dve stavke)
-- Skrol na sekciju sa druge stranice (29.11.2026., headless Chrome, sa `/portfolio` klik na `/#about`): u production build-u radi i bez atributa, za svež i za zagrejan browser. U dev modu ne radi ni na `develop`-u pre ovog feature-a: URL je odmah `/#about`, ali sekcija se u dev-u pojavi tek posle oko 500 ms, a `Scroll` je traži posle fiksnih 100 ms. Problem je postojao i ranije, samo u dev-u
-- Odluka vlasnika (29.11.2026.): `Scroll.jsx` se popravlja u ovom feature-u. Prva provera ostaje posle 100 ms, a ako sekcija još ne postoji, proverava se ponovo na svakih 100 ms, najduže 2 s; pri promeni stranice čekanje se prekida (`clearTimeout`). Posle toga je ponovo dodat `data-scroll-behavior="smooth"` na `<html>`
-- Headless Chrome posle popravke, dev i production, sa atributom: `/portfolio` → `/#about` radi iz prvog klika (8 od 8 u dev-u, 4 od 4 u production-u); sa dna `/portfolio` klik na `/terms` u footer-u → nova stranica je odmah na vrhu (bez atributa je klizila od 758 do 0 za oko 350 ms); linkovi unutar početne (`#portfolio`, `/#about` iz navbar-a) i dalje glatko skroluju. `ScrollButton` je svuda zakomentarisan, pa dugme za povratak na vrh nije na sajtu
-- Ručni test vlasnika posle popravke (29.11.2026.): sve radi, uključujući sekcije početne sa bloga iz prvog klika; atribut `data-scroll-behavior="smooth"` ostaje, a upozorenje `missing-data-scroll-behavior` više ne stoji
-- Iz 02: u dev bazi postoji test korisnik `imgtest210028`
+- Audit (30.10.2026.): og:image je bio favicon od 96 px u `.ico` formatu sa URL-a preview deployment-a; sva četiri `icons` unosa vode na isti `.ico` sa razmacima u imenu; description ima ~340 karaktera i isti je na svim stranicama
+- Google u rezultatima prikazuje ~155–160 karaktera description-a; ne utiče na rangiranje, ali utiče na klikove
+- Odluke vlasnika (04.11.2026.): `sitemap.js` i `robots.js` obavezni; ikonice iz `smal logo svg …`; `TabTitle` uklonjen u 02; `robots` blok iz root layout-a se briše; svi novi title i description tekstovi idu vlasniku na odobrenje pre upisa
+- Stanje koda (30.11.2026.): root `layout.js` ima `title`, description od ~340 karaktera kopiran i u `twitter` i u `openGraph`, `icons` (četiri unosa na `/favico logo 96 … .ico`), `robots` blok, `openGraph.images` na isti `.ico`, `creator`, `category`, `publisher`, `applicationName`, `authors`, `keywords`, `verification`; nema `metadataBase` ni `twitter.card`
+- Title-ovi danas: `/portfolio` i `/portfolio/[category]` isti („Portfolio of Jović Miroslav | Frontend Developer", bez description-a); `/blog` „Jović Miroslav's Blog | Frontend Developer" (description je root tekst sa uvodom, kopiran tri puta); blog post „Jović Miroslav's Blog: ${post.title}" sa `description1`; `/contact`, `/privacy`, `/terms` imaju title + description kopirane u `twitter` i `openGraph`; dashboard „Dashboard for your blogs", login „Login to Dashboard", register „Register for using Dashboard" — sva tri sa `robots: { index: false, follow: false }`
+- Početna `src/app/page.js` nema svoj `metadata` (koristi root)
+- Iznad `metadata` blokova stoje komentari `// Static metadata` / `// Dynamic metadata` — ostaju
+- `/portfolio/[category]` ima statički `metadata` i `getData` sa `notFound()`; kategorije su ključevi `itemsPortfolio` (`apps`, `games`, `websites`)
+- Blog post `generateMetadata` i stranica čitaju post preko `fetch` ka sopstvenom API-ju (`BASE_API_URL`); prelazak na direktno čitanje baze je feature 10 — ovde se ne menja
+- Sitemap čita bazu direktno: `connectToDB` + `Post` + `PUBLIC_POSTS_FILTER` iz `src/utils/postApproval.js`, sa projekcijom samo `slug` i `updatedAt` (bez base64 slika)
+- `sharp@0.35.5` je instaliran kao zavisnost `next@16.4.6`; nije direktna zavisnost projekta
+- `public/` ima `favico logo 96 … .ico`, `logo 96 … .png`, `small logo … .png`, `small logo … 48.png` i `smal logo svg … .svg` — ne brišu se bez pitanja
+- Pre implementacije pročitati aktuelnu Next 16 dokumentaciju u `node_modules/next/dist/docs/` (metadata, `generateMetadata`, `opengraph-image`, app icons, `sitemap`, `robots`)
 - Iz 01: lokalni build sa `$env:NEXT_PUBLIC_NAME_OF_LINK = 'https://jovic-dev.vercel.app'; npm run build` (do feature-a 10)
+- Iz 02: u dev bazi postoji test korisnik `imgtest210028`
+- Odluka vlasnika (30.11.2026.): skripta za ikonice (`sharp` iz SVG-a) ostaje u `scripts/`, da bi ikonice mogle ponovo da se generišu
+- Odobreni tekstovi (30.11.2026.), template „%s | Miroslav Jović":
+  1. `/` — default „Miroslav Jović | Frontend Developer"; „Frontend developer building fast, responsive websites and web apps with React and Next.js. Explore my portfolio, blog and the technologies I work with."
+  2. `/portfolio` — „Portfolio"; „Browse my work by category: web apps, browser games and websites, built with React, Next.js, JavaScript and modern CSS."
+  3. `/portfolio/apps` — „Apps Portfolio"; „Web apps I built with React, Next.js and JavaScript, from SaaS tools and marketplaces to habit trackers and client projects."
+  4. `/portfolio/games` — „Games Portfolio"; „Browser games I built with JavaScript and React: Blackjack, Poker, Memory game, Puzzle, Snake and Tic tac toe."
+  5. `/portfolio/websites` — „Websites Portfolio"; „Websites I built for companies, studios and brands: responsive, fast and easy to use on every device."
+  6. `/blog` — „Blog"; „Articles about frontend development, JavaScript, React, CSS and web performance. Register in the dashboard to write and publish your own post."
+  7. `/blog/[slug]` — naslov posta; `description1`, duži od 155 karaktera se seče na celoj reči uz „…"
+  8. `/contact` — „Contact"; „Get in touch with Miroslav Jović, frontend developer. Send a message about a project, a job opportunity or a collaboration."
+  9. `/privacy` — „Privacy Policy"; „Privacy policy of miroslavjovic.com: what information is collected, how analytics and cookies are used and how your data is protected."
+  10. `/terms` — „Terms of Service"; „Terms of service for miroslavjovic.com: use of the website, intellectual property, project demonstrations and external services."
+  11. `/dashboard` — „Dashboard"; `/dashboard/login` — „Login"; `/dashboard/register` — „Register" (bez description-a, noindex)
+- Odluke vlasnika (30.11.2026.): jedna funkcija u `src/utils/` sklapa title, description, canonical, `openGraph` i `twitter` po stranici (Next spaja metadata plitko), sa testom; sitemap ima `revalidate = 3600`; skripta za ikonice je `scripts/generate-icons.mjs` sa komandom `npm run icons` i upisom u README
+- Implementacija (30.11.2026.): `src/utils/pageMetadata.js` (`pageMetadata`, `socialMetadata`, `fullTitle`, `shortenDescription`, konstante sajta) i `src/utils/sitemapEntries.js`, oba sa testom. Root `layout.js` ima `metadataBase`, template i `socialMetadata`; `icons`, `robots` i stari `twitter`/`openGraph` su obrisani, a `keywords`, `creator`, `category`, `publisher`, `applicationName`, `authors` i `verification` ostaju
+- Stranica koja postavi svoj `openGraph` ne dobija sliku iz `src/app/opengraph-image.js` (provereno u build-u: games, blog i post su bili bez `og:image`), pa `socialMetadata` svakoj stranici izričito daje `/opengraph-image` i `/twitter-image` (1200×630). `twitter-image.js` samo ponovo izvozi `opengraph-image.js`
+- `/portfolio/[category]`: `generateStaticParams` + `dynamicParams = false`, pa svaka adresa van tri kategorije daje 404 (i `/portfolio/constructor`, koji je ranije prolazio `itemsPortfolio[category]` proveru)
+- OG slika: tamna pozadina `#02000f`, mali logo, „Miroslav Jović", „Frontend Developer" u plavoj boji logoa, „miroslavjovic.com". Generiše se jednom, pri build-u (statična ruta)
+- Odluke vlasnika (30.11.2026.): plava linija na dnu OG slike se briše (bila je samo ukras); OG slika koristi fontove sajta preko TTF fajlova u repou, a ne preuzimanjem sa Google-a pri build-u (build ne sme da zavisi od spoljnog servisa)
+- Fontovi za OG sliku: `assets/fonts/Lexend-Medium.ttf` (ime, kao naslovi na sajtu: Lexend 500) i `assets/fonts/Poppins-Regular.ttf` (ostatak, kao tekst na sajtu), uz `OFL-Lexend.txt` i `OFL-Poppins.txt` (licenca traži da stoji uz fajlove). Puni statički TTF-ovi iz `googlefonts/lexend` i `google/fonts`, jer Google Fonts CSS za browser daje samo subset WOFF/WOFF2. Van `public/`, da ih sajt ne servira
+- Ikonice: `favicon.ico` (16, 32, 48), `icon.png` (192), `apple-icon.png` (180, na tamnoj pozadini sa 15% razmaka, jer iOS providnu ikonicu stavlja na crno). `.ico` slaže `buildIco` u skripti, sa testom
+- Sitemap: ako baza ne odgovori, vraća samo javne stranice i loguje grešku, umesto da obori build; takav sitemap važi do sat vremena
+- `<img>` u `opengraph-image.js` ima `eslint-disable-next-line @next/next/no-img-element`, jer `ImageResponse` crta samo običan `img` (izuzetak iz coding-standards)
+- Odluke vlasnika (30.11.2026.): OG slika sa Lexend/Poppins fontovima je odobrena; u `portfolio/[category]/page.jsx` komentar `// Static metadata` je zamenjen sa `// Dynamic metadata` iznad `generateMetadata` (statičkog `metadata` tu više nema)
+- Posle deploy-a na produkciju: vlasnik proverava link u OG alatu (npr. LinkedIn Post Inspector) i prijavljuje sitemap u Google Search Console, uz vođenje klik po klik
+- Provera lokalno (production build, dev baza): sve stranice imaju title po template-u, svoj description i canonical, `og:image`/`twitter:image` na `https://miroslavjovic.com/...`, `twitter:card` = `summary_large_image`; dashboard, login i register imaju `noindex`; `robots.txt` zabranjuje samo `/api/`; sitemap ima 9 stranica i odobrene postove; build bez upozorenja o `metadataBase`; lint, testovi (145), format i `check:ssr` prolaze
 
 ## History
 
@@ -128,3 +141,11 @@ Svaki post u dashboard-u ima dugme „Edit". Ista forma služi za pravljenje i z
 Server sada šalje celu stranicu sa sadržajem, pa se sajt vidi i pre učitavanja JavaScript-a, što je bio najveći nalaz audita. Tema je prešla na gotovu biblioteku za teme: postavlja se pre prvog prikaza, bez bljeska, sajt prati temu operativnog sistema i odmah reaguje na njenu promenu, a posle klika na prekidač pamti izbor. Posetioci kojima je stara implementacija sama upisala temu ponovo prate sistem, jer se izbor čuva pod novim ključem. Stara komponenta za temu je po odluci vlasnika obrisana zajedno sa svojim komentarima. Slike i stilovi koji zavise od teme sada se biraju samo CSS-om: logo, slike u sekciji o meni, linija u sekciji tehnologija i prekidač, čija su oba opisa na prelazu mišem tačna od prvog prikaza. Prekidač je pravo dugme, radi sa tastature i vidljivo je kad je fokusiran, a izgled sajta u oba moda je isti kao pre. Nova komanda posle build-a proverava da početna i portfolio stižu sa servera sa naslovima i navigacijom; na starom build-u pada, na novom prolazi, i pokrivena je testom.
 
 Po odluci vlasnika obrisana je komponenta tastature i miša sa početne, koja se odavno nije prikazivala, zajedno sa svojim stilovima i svim njenim slikama. Ponovo je probano podešavanje koje pri prelasku na drugu stranicu gasi glatko skrolovanje. Linkovi na sekcije početne sa druge stranice u razvojnom režimu i dalje nisu radili iz prvog klika, ali se pokazalo da je problem postojao i pre ovog feature-a i da u production build-u nije postojao. Uzrok je bio što se sekcija tražila posle fiksnog kratkog vremena, pre nego što se u razvojnom režimu pojavi. Po odluci vlasnika to je ispravljeno tako da se sekcija traži dok se ne pojavi, najduže dve sekunde, pa je podešavanje za skrolovanje ostalo: nova stranica se otvara odmah na vrhu, a skrol unutar stranice ostaje gladak. Prelazak dve komponente početne na serverske, kojima tema više ne treba, zapisan je za poslednji feature. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze, a vlasnik je ručno proverio temu, prekidač, slike u oba moda, rad bez JavaScript-a i skrolovanje.
+
+### Monday, 30.11.2026. | 20:08 — Metadata, slika za deljenje i ikonice
+
+Sajt sada ima sređene podatke za pretraživače i društvene mreže. Sve adrese u tim podacima vode na pravi domen, a ne na adresu nekog preview deployment-a. Svaka javna stranica ima svoj naslov sa imenom vlasnika na kraju i svoj kratak opis, do 155 karaktera, koliko Google prikazuje u rezultatima. Ranije je na skoro svim stranicama stajao isti opis od oko 340 karaktera. Vlasnik je odobrio sve nove naslove i opise pre upisa. Opis blog posta je prvi opis iz posta, skraćen na celoj reči kad je predugačak. Svaka stranica pokazuje na svoju zvaničnu adresu, a naslov, opis i slika za deljenje definišu se na jednom mestu za sve stranice, jer bi se inače izgubili na stranicama koje postavljaju sopstvene podatke. To je pokriveno testovima. Stranice dashboard-a, prijave i registracije dobile su kratke naslove i i dalje su skrivene od pretraživača.
+
+Umesto male ikonice od 96 piksela, link ka sajtu na društvenim mrežama i u aplikacijama za poruke sada prikazuje veliku sliku sa logoom, imenom, zanimanjem i adresom sajta, u bojama i fontovima sajta. Slika se pravi iz koda jednom, pri build-u. Fontovi su dodati u projekat zajedno sa licencom, da build ne bi zavisio od spoljnog servisa, a vlasnik je posle dve izmene odobrio izgled. Ikonice za tab, telefone i Apple uređaje prave se iz malog logoa jednom komandom, koja je pokrivena testom i upisana u uputstvo, a stari fajlovi su ostali netaknuti. Stranice tri kategorije portfolija se prave unapred, pri build-u, a svaka druga adresa u portfoliju daje stranicu za nepostojeću adresu. Usput je zatvorena sitna rupa zbog koje jedna takva adresa nije davala tu stranicu.
+
+Sajt sada ima mapu sajta sa svim javnim stranicama i odobrenim postovima, sa datumom poslednje izmene. Mapa se osvežava najviše jednom na sat, bez novog deploy-a. Fajl za pretraživače zabranjuje samo API i pokazuje na mapu, a dashboard nije zabranjen, da bi Google video da ga ne sme indeksirati. Uklonjena su podrazumevana podešavanja za pretraživače i stari unosi za ikonice, a ključne reči i potvrda vlasništva za Google ostaju. Lint, testovi, provera formata, production build i provera serverskog HTML-a prolaze. Posle puštanja u produkciju vlasnik proverava sliku u alatu za pregled linkova i prijavljuje mapu sajta u Google Search Console.

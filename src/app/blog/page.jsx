@@ -2,6 +2,7 @@
 import BlogsCard from "@/components/UIComponents/Cards/BlogsCard";
 import { BASE_API_URL } from "@/utils/constants";
 import ScrollButton from "@/components/UIComponents/ScrollButton/ScrollButton";
+import { pageMetadata } from "@/utils/pageMetadata";
 
 // function for catching data
 async function getData() {
@@ -17,21 +18,12 @@ async function getData() {
 }
 
 // Static metadata
-export const metadata = {
-  title: `Jović Miroslav's Blog | Frontend Developer`,
+export const metadata = pageMetadata({
+  title: "Blog",
   description:
-    "Blog of Jović Miroslav on the web. Read the latest interesting blogs about frontend development. Explore my portfolio showcasing quick, stable, and responsive online applications and websites crafted with Next.js, React, MongoDB, Mongoose, and SWR. As a frontend developer, I bring digital dreams to life with cutting-edge technologies, ensuring seamless user experiences. Dive into my work and discover the power of innovative frontend development",
-  twitter: {
-    title: `Jović Miroslav's Blog | Frontend Developer`,
-    description:
-      "Blog of Jović Miroslav on the web. Read the latest interesting blogs about frontend development. Explore my portfolio showcasing quick, stable, and responsive online applications and websites crafted with Next.js, React, MongoDB, Mongoose, and SWR. As a frontend developer, I bring digital dreams to life with cutting-edge technologies, ensuring seamless user experiences. Dive into my work and discover the power of innovative frontend development",
-  },
-  openGraph: {
-    title: `Jović Miroslav's Blog | Frontend Developer`,
-    description:
-      "Blog of Jović Miroslav on the web. Read the latest interesting blogs about frontend development. Explore my portfolio showcasing quick, stable, and responsive online applications and websites crafted with Next.js, React, MongoDB, Mongoose, and SWR. As a frontend developer, I bring digital dreams to life with cutting-edge technologies, ensuring seamless user experiences. Dive into my work and discover the power of innovative frontend development",
-  },
-};
+    "Articles about frontend development, JavaScript, React, CSS and web performance. Register in the dashboard to write and publish your own post.",
+  path: "/blog",
+});
 
 async function Blog() {
   // check for url

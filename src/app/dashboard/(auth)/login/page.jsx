@@ -8,7 +8,7 @@ import { authOptions } from "@/utils/authOptions";
 import { MESSAGES } from "@/utils/messages";
 
 export const metadata = {
-  title: "Login to Dashboard",
+  title: "Login",
   robots: { index: false, follow: false },
 };
 
