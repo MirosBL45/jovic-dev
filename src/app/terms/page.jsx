@@ -3,26 +3,18 @@ import Link from "next/link";
 
 // data
 import { termsDataText } from "@/utils/allData/terms";
+import { pageMetadata } from "@/utils/pageMetadata";
 
 // style
 import styles from "./page.module.css";
 
 // Static metadata
-export const metadata = {
-  title: "Terms Jović Miroslav | Frontend Developer",
+export const metadata = pageMetadata({
+  title: "Terms of Service",
   description:
-    "Contact Jović Miroslav on the web. Send me a message, I look forward to our meeting. Explore my portfolio showcasing quick, stable, and responsive online applications and websites crafted with Next.js, React, MongoDB, Mongoose, and SWR. As a frontend developer, I bring digital dreams to life with cutting-edge technologies, ensuring seamless user experiences. Dive into my work and discover the power of innovative frontend development",
-  twitter: {
-    title: "Terms Jović Miroslav | Frontend Developer",
-    description:
-      "Contact Jović Miroslav on the web. Send me a message, I look forward to our meeting. Explore my portfolio showcasing quick, stable, and responsive online applications and websites crafted with Next.js, React, MongoDB, Mongoose, and SWR. As a frontend developer, I bring digital dreams to life with cutting-edge technologies, ensuring seamless user experiences. Dive into my work and discover the power of innovative frontend development",
-  },
-  openGraph: {
-    title: "Terms Jović Miroslav | Frontend Developer",
-    description:
-      "Contact Jović Miroslav on the web. Send me a message, I look forward to our meeting. Explore my portfolio showcasing quick, stable, and responsive online applications and websites crafted with Next.js, React, MongoDB, Mongoose, and SWR. As a frontend developer, I bring digital dreams to life with cutting-edge technologies, ensuring seamless user experiences. Dive into my work and discover the power of innovative frontend development",
-  },
-};
+    "Terms of service for miroslavjovic.com: use of the website, intellectual property, project demonstrations and external services.",
+  path: "/terms",
+});
 
 function Terms() {
   return (

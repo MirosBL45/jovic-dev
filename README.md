@@ -70,6 +70,7 @@ Each of these technologies plays a vital role in enhancing the functionality and
 | `npm run sass:file -- path/x.module.scss path/x.module.css`  | Compile one SCSS file                                     |
 | `npm run sass:check`                                         | Check that every `.module.css` matches its `.module.scss` |
 | `npm run check:ssr`                                          | After a build, check that `/` and `/portfolio` ship HTML  |
+| `npm run icons`                                              | Make the site icons in `src/app/` from the small SVG logo |
 | `npm run db:info -- --source production\|dev`                | Show collections and document counts of a database        |
 | `npm run db:backup -- --source production\|dev`              | Back up a database to `backups/`                          |
 | `npm run db:restore -- --from backups/<folder> --target dev` | Restore a backup (dry run unless `--apply` is added)      |

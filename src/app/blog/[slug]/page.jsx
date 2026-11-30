@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { BASE_API_URL } from "@/utils/constants";
 import SlugCard from "./SlugCard";
 import ScrollButton from "@/components/UIComponents/ScrollButton/ScrollButton";
+import { pageMetadata, shortenDescription } from "@/utils/pageMetadata";
 
 // style
 import styles from "./page.module.css";
@@ -26,10 +27,13 @@ async function getData(slug) {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const post = await getData(slug);
-  return {
-    title: `Jović Miroslav's Blog: ${post.title}`,
-    description: post.description1,
-  };
+  // the image of a post is base64, so a shared post uses the image of the site
+  return pageMetadata({
+    title: post.title,
+    description: shortenDescription(post.description1),
+    path: `/blog/${slug}`,
+    type: "article",
+  });
 }
 
 async function BlogPost({ params }) {

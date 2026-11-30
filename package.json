@@ -14,6 +14,7 @@
     "sass:file": "sass --no-source-map --style=expanded",
     "sass:check": "node scripts/check-scss-sync.mjs",
     "check:ssr": "node scripts/check-ssr-html.mjs",
+    "icons": "node scripts/generate-icons.mjs",
     "db:info": "node --env-file=.env.local scripts/db-info.mjs",
     "db:backup": "node --env-file=.env.local scripts/backup-db.mjs",
     "db:restore": "node --env-file=.env.local scripts/restore-db.mjs",

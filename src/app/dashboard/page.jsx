@@ -9,7 +9,7 @@ import { authOptions } from "@/utils/authOptions";
 import { canApprovePosts } from "@/utils/postPermissions";
 
 export const metadata = {
-  title: "Dashboard for your blogs",
+  title: "Dashboard",
   robots: { index: false, follow: false },
 };
 
