@@ -30,68 +30,6 @@
   gap: 32px;
 }
 
-.keyboardAndMouse {
-  margin-top: 100px;
-  position: relative;
-}
-@media screen and (max-width: 680px) {
-  .keyboardAndMouse {
-    margin-top: 80px;
-  }
-}
-@media screen and (max-width: 450px) {
-  .keyboardAndMouse {
-    margin-top: 20px;
-  }
-}
-
-.keyboard {
-  line-height: 0;
-}
-.keyboard img {
-  width: 443px;
-  height: 158px;
-}
-@media screen and (max-width: 680px) {
-  .keyboard img {
-    width: 400px;
-    height: 128px;
-  }
-}
-@media screen and (max-width: 450px) {
-  .keyboard img {
-    width: 85vw;
-    height: 30vw;
-  }
-}
-
-.mouse {
-  position: absolute;
-  right: -200px;
-  top: 0;
-  line-height: 0;
-}
-@media screen and (max-width: 880px) {
-  .mouse {
-    right: -100px;
-  }
-}
-@media screen and (max-width: 630px) {
-  .mouse {
-    display: none;
-  }
-}
-.mouse img {
-  width: 80px;
-  height: 155px;
-}
-@media screen and (max-width: 680px) {
-  .mouse img {
-    width: 70px;
-    height: 125px;
-  }
-}
-
 /* MEDIA QUERIES (small screens) */
 @media screen and (max-width: 600px) {
   .mainHeadline {

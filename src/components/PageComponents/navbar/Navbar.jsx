@@ -6,16 +6,12 @@ import { signOut, useSession } from "next-auth/react";
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useContext } from "react";
 
 // data
 import { linksHomePage, linksOtherPages } from "@/utils/allData/links";
 
 // components
 import DarkModeToggle from "@/components/UIComponents/DarkModeToggle/DarkModeToggle";
-
-// context
-import { ThemeContext } from "@/context/ThemeContext";
 
 // logo
 import logoWhite from "public/logo white Miroslav Jovic Frontend Developer.svg";
@@ -35,7 +31,6 @@ function Navbar() {
   const session = useSession();
   const pathname = usePathname();
   const router = useRouter();
-  const { mode } = useContext(ThemeContext);
 
   // choose which color is navbar
   useEffect(() => {
@@ -74,9 +69,20 @@ function Navbar() {
     <nav className={coloredNav ? styles.navbarColored : styles.navbar}>
       <div className={styles.nav_container}>
         <Link href={"/"} onClick={() => setIsNavShowing(false)}>
+          {/* the server doesn't know the theme, so both logos are rendered and CSS shows the right one */}
           <Image
+            className={styles.forLightTheme}
             preload={true}
-            src={mode === "light" ? logoBlack : logoWhite}
+            src={logoBlack}
+            alt="logo Miroslav Jovic Frontend Developer"
+            title="Miroslav Jovic Frontend Developer"
+            width={186}
+            height={42}
+          />
+          <Image
+            className={styles.forDarkTheme}
+            preload={true}
+            src={logoWhite}
             alt="logo Miroslav Jovic Frontend Developer"
             title="Miroslav Jovic Frontend Developer"
             width={186}

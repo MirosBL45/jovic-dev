@@ -1,4 +1,4 @@
-# Current Feature: 06 — Izmena posta (Update)
+# Current Feature: 07 — Tema i server rendering
 
 ## Status
 
@@ -10,41 +10,52 @@ Completed
 
 <!-- Goals & requirements -->
 
-- Blog dobija Update, pa je CRUD kompletan; menja samo vlasnik posta (`ownerId`), admin ne menja tuđe postove (on ih odobrava ili briše)
-- Pravilo „ko sme da menja" kao čista funkcija u `src/utils/postPermissions.js` (npr. `canEditPost`), sa testom
-- `PUT /api/posts/[slug]`: bez sesije 401; post ne postoji 404; nije vlasnik 403
-- Ista polja i ista validacija kao pri pravljenju (`postValidation.js`); slike su pri izmeni opcione — ako nisu poslate, ostaju postojeće, ako jesu, važi limit od 1 MB
-- `slug`, `ownerId`, `username` i `createdAt` se ne menjaju; `slug` iz body-ja se ignoriše
-- Posle izmene `approved = true` ako je autor admin, inače `false` — post ne-admina nestaje sa javnog bloga dok ga vlasnik ponovo ne odobri (samo jedna verzija posta)
-- Dashboard: dugme „Edit" na svakom svom postu
-- Ista forma služi za izmenu: naslov „Edit Post" umesto „Add New Post", popunjena postojećim vrednostima, prikazane trenutne slike, slug zaključan, dugme „Save changes" (dok se čuva „Saving changes..."), dugme „Cancel" vraća formu u režim pravljenja
-- Novi klijentski delovi (dugme „Edit", režim izmene) kao posebne komponente, po pravilu server/klijent
-- Provera `res.ok`, greške i Popup-ovi isto kao kod pravljenja
-- Posle izmene ne-admina: oznaka „Awaiting approval" i EmailJS obaveštenje vlasniku, sa naznakom u poruci da je u pitanju izmena (`pendingPostEmail.js`)
-- Admin sekcija: izmenjen post se pojavljuje među postovima na čekanju sa naznakom da je izmenjen
-- Vitest: ko sme da menja, koja polja se prihvataju, `approved` posle izmene, opcione slike
-- Ručni test (dev baza): test korisnik menja svoj odobren post → nestaje sa `/blog`, ima oznaku čekanja, vlasniku stiže mejl, posle odobrenja je na `/blog` nova verzija sa istim slug-om; izmena bez novih slika zadržava stare; `fetch` PUT na tuđi post iz konzole → 403; vlasnik menja svoj post → izmena odmah na `/blog`
-- `npm run lint`, `npm run test` i `npm run build` prolaze
+- Server šalje sadržaj: `<body>` više nije prazan pre JavaScript-a (danas `ThemeProvider` vraća `null` dok ne pročita temu)
+- Tema prelazi na `next-themes`: `ThemeProvider` sa `attribute="class"`, `defaultTheme="system"`, `enableSystem`, klase `light` i `dark` (iste kao u `globals.css`), `<html suppressHydrationWarning>`
+- Nov `storageKey` (npr. `theme-v2`), da posetioci kojima je stara implementacija upisala sistemsku temu u `theme` ponovo prate OS
+- Tema se postavlja pre prvog prikaza, bez bljeska; bez klika sajt prati OS i odmah reaguje na promenu teme u OS-u
+- Toggle: dva stanja, klik postavlja suprotnu temu od prikazane i pamti se; `DarkModeToggle` postaje `<button>` sa `aria-label`, radi sa tastature, izgled isti
+- `src/context/ThemeContext.js`: komponente ne zavise od teme pri renderu na serveru; fajl se svodi na tanak omotač oko `useTheme()` ili se uklanja — pitati vlasnika pre brisanja
+- CSS: klasa je na `<html>` i tamo stoji samo `light` ili samo `dark`; pravila iz `.light` (background, color, transition) prelaze na `body` u `globals.css`, `.dark` ostaje izmena varijabli; omotač `div` sa klasama nestaje
+- Slike i stilovi koji zavise od teme: renderuju se obe verzije, a CSS (`.dark` / `:not(.dark)` u `.module.scss` → `sass:file`) prikazuje pravu — logo u `Navbar.jsx`, tastatura i miš u `Keyboard.jsx`, kvadrat, linija i `hr` u `AboutText.jsx`, linija u `Line.jsx`, kuglica i `title` u `DarkModeToggle.jsx`
+- Logo je iznad fold-a, pa obe verzije smeju odmah; ostale slike ostaju lazy
+- `scripts/check-ssr-html.mjs` + `"check:ssr"`: posle build-a proverava da `<body>` za `/` i `/portfolio` van `<script>` tagova ima naslove (h1–h3) i navigaciju; exit code 1 ako nema
+- Izgled u oba moda ostaje isti
+- Skrol: ponovo probati `data-scroll-behavior="smooth"` na `<html>` i pitati vlasnika da li ostaje
+- `npm run lint`, `npm run test`, `npm run build`, `npm run sass:check` i `npm run check:ssr` prolaze
 
 ## Notes
 
 <!-- Any extra notes -->
 
-- Odluke vlasnika (04.11.2026.): izmena ne-admina čeka novo odobrenje; slug se ne menja posle kreiranja; izmenjen post nestaje sa javnog bloga dok ga vlasnik ponovo ne odobri, bez čuvanja dve verzije; tekstovi „Edit", „Edit Post", „Save changes", „Saving changes...", „Cancel"
-- Iz spec-a: ako izdvajanje forme iz `DashboardClient.jsx` u posebnu komponentu znači premeštanje postojećih komentara → pitati vlasnika pre toga
-- Odluka vlasnika (28.11.2026.): forma se izdvaja u posebnu komponentu koja služi i za pravljenje i za izmenu; `DashboardClient.jsx` sme da se iseče na manje komponente, a postojeći komentari se premeštaju uz svoj kod, uz nove komentare gde je potrebno
-- Odobreni tekstovi (28.11.2026.): 403 „You can only edit your own posts.", neuspela izmena „Something went wrong. Your changes were not saved.", naznaka u admin sekciji „Edited", naslov mejla „Blog: edited post awaiting approval"
-- `DashboardClient.jsx` ima 471 liniju; forma je nekontrolisana (`e.target[i].value`), oba file input-a imaju `required`, a `areAllFieldsFilled` proverava sva polja osim dugmeta, uključujući i file input-e — u režimu izmene prazan file input ne sme da znači „nije popunjeno"
-- `validatePost` traži obe slike i `slug`; za izmenu treba varijanta bez `slug`-a i sa opcionim slikama, u istom modulu, da browser i server dele pravila
-- Lista `?mine=1` već vraća cele postove sa slikama, pa forma može da se popuni bez novog zahteva
-- Oznaka „izmenjen" u admin sekciji može da se izvede iz `updatedAt > createdAt`: migracija iz 05 je išla preko native driver-a (ne pomera `updatedAt`), a odobravanje pomera `updatedAt`, ali odobren post nije na čekanju; post na čekanju ima `updatedAt > createdAt` samo ako je izmenjen — bez promene šeme i bez migracije
-- Blog stranice čitaju sa `cache: "no-store"`, pa je izmena admina odmah vidljiva na `/blog`
-- Implementacija (28.11.2026.): `DashboardClient.jsx` je isečen na `OwnPosts`, `PostForm` (+ `PostFormPart`, `useSavePost`) i `PostImageInput`, a stilovi su podeljeni po komponentama bez promene pravila. Postojeći komentari su premešteni doslovno; dva ista komentara „check file size" iz dve iste funkcije za sliku su sada jedan, jer je i funkcija jedna
-- „Cancel" stoji pre „Save changes", jer `handleSubmit` uzima sva polja osim poslednjeg elementa forme (dugme za slanje); `ClickButton` je dobio opcioni `type`, pa „Cancel" ne šalje formu
-- Klik na „Edit" skroluje do naslova forme (na telefonu je lista ispod forme)
-- `PUT` proverava 404 i 403 pre validacije, pa `fetch` na tuđi post iz konzole uvek daje 403
-- Posle review-a (28.11.2026.): `PUT` vraća 404 i kad je post obrisan između provere vlasnika i upisa (`matchedCount === 0`)
-- Ručni test vlasnika (28.11.2026.): izmena test korisnika (oznaka čekanja, nestaje sa `/blog`, mejl, stare slike ostaju), „Edited" i odobrenje u admin sekciji, izmena admina odmah na `/blog`, „Cancel", pravljenje novog posta; `fetch` PUT iz konzole: tuđi post 403, svoj post sa praznim body-jem 400
+- Audit (30.10.2026.): u build-ovanom HTML-u za `/` i `/portfolio` `<body>` je prazan, van skripti nema nijednog naslova
+- Odluke vlasnika (04.11.2026.): sajt prati OS dok se ne klikne; toggle ima dva stanja; CSS, SCSS i postojeće CSS varijable ostaju
+- Kombinacija klasa `light dark` na istom elementu je bila namerna i radila je (varijable); sa next-themes je zamenjuje pravilo na `body`
+- `<Scroll />` u `<html>` i relativan import u `layout.js` rešava feature 10, osim ako ovaj feature ionako menja te linije
+- Komponente koje danas koriste temu samo zbog slike ne prepravljati u server komponente u ovom feature-u
+- Iz 04: `// eslint-disable-next-line react-hooks/set-state-in-effect` iznad `setMode(stored)` u `ThemeContext.js` se briše kad se fajl prepravi ili ukloni
+- Iz 04 — skrol: Next 16 više sam ne isključuje `scroll-behavior: smooth` (iz `*` u `globals.css`), pa u dev-u stoji upozorenje `missing-data-scroll-behavior`. Sa `data-scroll-behavior="smooth"` su linkovi na sekcije početne sa druge stranice (npr. `/#about` sa bloga) radili tek iz drugog klika; verovatan uzrok je što početna čeka temu. Kad server šalje sadržaj, ponovo probati (Testiranje 7 u spec-u) i pitati vlasnika
+- Stanje koda (29.11.2026.): `next-themes` nije instaliran (aktuelna verzija na npm-u 0.4.6); `ThemeContext.js` ima 46 linija i pet komentara („initially undefined", „check the theme in the localStorage", „check prefers-color-scheme of system", „set the theme in the localStorage", „Until we know what the theme is, don't render anything") — prepravka ili brisanje fajla ih briše, pa pre toga pitati vlasnika
+- `ThemeContext` koristi pet komponenti (`Navbar`, `Keyboard`, `AboutText`, `Line`, `DarkModeToggle`), sve preko `useContext(ThemeContext)` i `mode === "light"`; `layout.js` ga uvozi relativno (`../context/ThemeContext`)
+- `AboutText.jsx` ima zakomentarisan red `// src={mode === 'light' ? Miroslav : MiroslavLight}` — ostaje kakav jeste; `hr` boja je inline `style` sa sirovim `rgba` vrednostima (light `rgba(1, 0, 10, 0.35)`, dark `rgba(255, 255, 255, 0.24)`, dark je isto što i `--footer-line`)
+- `DarkModeToggle.jsx`: kuglica ima inline `style` (`left: 4px` u light, `right: 3px` u dark)
+- `globals.css`: `.light` (linija 60) ima `background: var(--white-color)`, `color: var(--background)`, `transition: 0.7s all ease`
+- Pre implementacije pročitati aktuelni next-themes README (App Router) preko Context7
+- Odluke vlasnika (29.11.2026.): `ThemeContext.js` se briše zajedno sa svojih pet komentara i `eslint-disable` redom, a `layout.js` uvozi `ThemeProvider` direktno iz `next-themes`. Title toggle-a: dva nevidljiva sloja preko toggle-a, svaki sa svojim title-om („Switch to Dark mode" / „Switch to Light mode"), a CSS prikazuje pravi; `aria-label` je stalan, „Toggle dark mode"
+- Odluka vlasnika (29.11.2026.): `Keyboard.jsx` se ne koristi (u `Landing.jsx` su import i `<Keyboard />` zakomentarisani), pa se briše fajl, oba zakomentarisana reda u `Landing.jsx`, klase `.keyboardAndMouse`, `.keyboard` i `.mouse` (sa komentarima uz njih) iz `landing.module.scss`/`.css` i slike obe tastature i oba miša iz `public/homePage/landing/`
+- Odluka vlasnika (29.11.2026.): obrisana je i nekorišćena `keyboard Miroslav Jovic Frontend Developer2.webp`, pa folder `public/homePage/landing/` više ne postoji
+- `next-themes` podrazumevano upisuje `color-scheme` na `<html>`, što menja izgled scrollbar-a i ugrađenih kontrola u dark modu; zato `enableColorScheme={false}`, da izgled ostane isti
+- Implementacija (29.11.2026.): `layout.js` uvozi `ThemeProvider` iz `next-themes` (paket već nosi `"use client"`); `.light` pravilo u `globals.css` je sada `body`. Svaki modul koji zavisi od teme ima `.forLightTheme` / `.forDarkTheme` sa `:global(html:not(.dark))` / `:global(html.dark)` → `display: none`, pa bez JavaScript-a važi light
+- Sa brisanjem `ThemeContext`-a nestali su i komentari-naslovi `// context` iznad tog import-a u `Navbar.jsx`, `AboutText.jsx`, `Line.jsx` i `DarkModeToggle.jsx`
+- `DarkModeToggle`: `<button type="button">`, unutrašnji `div`-ovi su `span` (u `button` ne sme `div`), dodati `background: transparent` i `color: inherit` da dugme izgleda kao pre, a `:focus-visible` dobija isti stil kao `:hover` (globalno `outline: none` bi inače sakrio fokus sa tastature). Klik: `setTheme(resolvedTheme === "dark" ? "light" : "dark")`
+- `hr` u About: light boja `rgba(1, 0, 10, 0.35)` ostaje sirova jer nema varijablu, a dark ide preko `--footer-line` (ista vrednost)
+- `Line.jsx` i `AboutText.jsx` ostaju `"use client"` iako više nemaju hook-ove (napomena iz spec-a); po odluci vlasnika (29.11.2026.) prelazak na server komponente je upisan u feature 10
+- `check:ssr` na starom build-u pada (oba route-a bez naslova i navigacije), na novom prolazi; čista funkcija `findMissingContent` ima test u `scripts/check-ssr-html.test.js`
+- Ručni test vlasnika (29.11.2026.): tema, toggle, slike u oba moda, tastatura, prikaz bez JavaScript-a i skrol bez atributa rade. Sa `data-scroll-behavior="smooth"` link na sekciju sa druge stranice u dev-u i dalje nije radio, pa je atribut privremeno skinut (uzrok i popravka u sledeće dve stavke)
+- Skrol na sekciju sa druge stranice (29.11.2026., headless Chrome, sa `/portfolio` klik na `/#about`): u production build-u radi i bez atributa, za svež i za zagrejan browser. U dev modu ne radi ni na `develop`-u pre ovog feature-a: URL je odmah `/#about`, ali sekcija se u dev-u pojavi tek posle oko 500 ms, a `Scroll` je traži posle fiksnih 100 ms. Problem je postojao i ranije, samo u dev-u
+- Odluka vlasnika (29.11.2026.): `Scroll.jsx` se popravlja u ovom feature-u. Prva provera ostaje posle 100 ms, a ako sekcija još ne postoji, proverava se ponovo na svakih 100 ms, najduže 2 s; pri promeni stranice čekanje se prekida (`clearTimeout`). Posle toga je ponovo dodat `data-scroll-behavior="smooth"` na `<html>`
+- Headless Chrome posle popravke, dev i production, sa atributom: `/portfolio` → `/#about` radi iz prvog klika (8 od 8 u dev-u, 4 od 4 u production-u); sa dna `/portfolio` klik na `/terms` u footer-u → nova stranica je odmah na vrhu (bez atributa je klizila od 758 do 0 za oko 350 ms); linkovi unutar početne (`#portfolio`, `/#about` iz navbar-a) i dalje glatko skroluju. `ScrollButton` je svuda zakomentarisan, pa dugme za povratak na vrh nije na sajtu
+- Ručni test vlasnika posle popravke (29.11.2026.): sve radi, uključujući sekcije početne sa bloga iz prvog klika; atribut `data-scroll-behavior="smooth"` ostaje, a upozorenje `missing-data-scroll-behavior` više ne stoji
 - Iz 02: u dev bazi postoji test korisnik `imgtest210028`
 - Iz 01: lokalni build sa `$env:NEXT_PUBLIC_NAME_OF_LINK = 'https://jovic-dev.vercel.app'; npm run build` (do feature-a 10)
 
@@ -111,3 +122,9 @@ Vlasnik je na produkciji primetio da se posle prijave, preko Google-a ili email-
 Blog sada ima i izmenu posta, pa je ceo CRUD na mestu. Post menja samo njegov vlasnik, a vlasnik sajta tuđe postove i dalje samo odobrava ili briše. Server za svaku izmenu proverava prijavu i vlasništvo iz sesije, primenjuje ista pravila kao pri pravljenju posta i prihvata samo polja koja smeju da se menjaju. Slug, autor, vlasnik i datum pravljenja ostaju isti, pa stari linkovi ne pucaju. Slike su pri izmeni opcione: ako se ne izabere nova, ostaje stara, a nova slika i dalje sme da ima najviše 1 MB. Izmena vlasnika sajta se objavljuje odmah. Izmena bilo koga drugog vraća post na čekanje, pa post nestaje sa javnog bloga dok ga vlasnik ponovo ne odobri, a vlasniku stiže mejl da je post izmenjen. U sekciji postova na čekanju izmenjen post ima oznaku „Edited", bez promene šeme baze i bez migracije.
 
 Svaki post u dashboard-u ima dugme „Edit". Ista forma služi za pravljenje i za izmenu: popunjava se vrednostima posta, prikazuje trenutne slike, slug je zaključan, a dugme „Cancel" vraća formu na pravljenje novog posta. Po odluci vlasnika, glavna komponenta dashboard-a je isečena na manje delove: listu postova, formu, deo forme za jednu polovinu posta, polje za sliku i posebnu logiku za čuvanje. Stilovi su podeljeni po tim delovima bez promene pravila, a postojeći komentari su premešteni doslovno uz svoj kod. Odobreni su tekstovi za grešku pri izmeni, zabranu izmene tuđeg posta, oznaku izmenjenog posta i naslov mejla. Pravila pristupa, validacija izmene, oznaka izmenjenog posta i mejl pokriveni su testovima. Lint, testovi, provera stilova i formata i production build prolaze, a vlasnik je ručno proverio ceo tok na dev bazi, uključujući i odbijanje izmene tuđeg posta iz konzole.
+
+### Sunday, 29.11.2026. | 18:35 — Tema i server rendering
+
+Server sada šalje celu stranicu sa sadržajem, pa se sajt vidi i pre učitavanja JavaScript-a, što je bio najveći nalaz audita. Tema je prešla na gotovu biblioteku za teme: postavlja se pre prvog prikaza, bez bljeska, sajt prati temu operativnog sistema i odmah reaguje na njenu promenu, a posle klika na prekidač pamti izbor. Posetioci kojima je stara implementacija sama upisala temu ponovo prate sistem, jer se izbor čuva pod novim ključem. Stara komponenta za temu je po odluci vlasnika obrisana zajedno sa svojim komentarima. Slike i stilovi koji zavise od teme sada se biraju samo CSS-om: logo, slike u sekciji o meni, linija u sekciji tehnologija i prekidač, čija su oba opisa na prelazu mišem tačna od prvog prikaza. Prekidač je pravo dugme, radi sa tastature i vidljivo je kad je fokusiran, a izgled sajta u oba moda je isti kao pre. Nova komanda posle build-a proverava da početna i portfolio stižu sa servera sa naslovima i navigacijom; na starom build-u pada, na novom prolazi, i pokrivena je testom.
+
+Po odluci vlasnika obrisana je komponenta tastature i miša sa početne, koja se odavno nije prikazivala, zajedno sa svojim stilovima i svim njenim slikama. Ponovo je probano podešavanje koje pri prelasku na drugu stranicu gasi glatko skrolovanje. Linkovi na sekcije početne sa druge stranice u razvojnom režimu i dalje nisu radili iz prvog klika, ali se pokazalo da je problem postojao i pre ovog feature-a i da u production build-u nije postojao. Uzrok je bio što se sekcija tražila posle fiksnog kratkog vremena, pre nego što se u razvojnom režimu pojavi. Po odluci vlasnika to je ispravljeno tako da se sekcija traži dok se ne pojavi, najduže dve sekunde, pa je podešavanje za skrolovanje ostalo: nova stranica se otvara odmah na vrhu, a skrol unutar stranice ostaje gladak. Prelazak dve komponente početne na serverske, kojima tema više ne treba, zapisan je za poslednji feature. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze, a vlasnik je ručno proverio temu, prekidač, slike u oba moda, rad bez JavaScript-a i skrolovanje.

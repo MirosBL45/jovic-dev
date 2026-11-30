@@ -9,6 +9,11 @@
   }
 }
 
+:global(html:not(.dark)) .forDarkTheme,
+:global(html.dark) .forLightTheme {
+  display: none;
+}
+
 .allTechnologies {
   display: flex;
   flex-direction: column;

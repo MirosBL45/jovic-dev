@@ -32,11 +32,21 @@
 .horizontalLine {
   width: calc(var(--max-width) - var(--big-width-padding));
   height: 1px;
+  border: none;
+  border-bottom: 1px solid rgba(1, 0, 10, 0.35);
+}
+:global(html.dark) .horizontalLine {
+  border-bottom-color: var(--footer-line);
 }
 @media screen and (max-width: 1250px) {
   .horizontalLine {
     width: 92vw;
   }
+}
+
+:global(html:not(.dark)) .forDarkTheme,
+:global(html.dark) .forLightTheme {
+  display: none;
 }
 
 .textandIcons {
