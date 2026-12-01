@@ -1,4 +1,4 @@
-# Current Feature: 08 — Metadata, OG slika i ikonice
+# Current Feature: 09 — Fontovi preko next/font
 
 ## Status
 
@@ -10,67 +10,34 @@ Completed
 
 <!-- Goals & requirements -->
 
-- `metadataBase: new URL("https://miroslavjovic.com")` u root layout-u; build bez upozorenja o `metadataBase`
-- Title template u root layout-u: `title: { default, template }` (predlog: default „Miroslav Jović | Frontend Developer", template „%s | Miroslav Jović"); stranice postavljaju samo svoj deo
-- Description: po jedan za svaku javnu stranicu, do ~155 karaktera, bez istog teksta na više stranica; `openGraph` i `twitter` koriste iste vrednosti, definisane jednom
-- Tekstovi: Claude Code predlaže sve nove title i description tekstove (engleski) u tabeli po stranici i čeka odobrenje vlasnika pre upisa
-- OG slika: `src/app/opengraph-image.js` i `twitter-image.js` preko `ImageResponse` iz `next/og`, 1200×630 — ime, „Frontend Developer", logo, boje sajta; vlasnik je gleda lokalno na `/opengraph-image`. Ako nije zadovoljan, pravi je u Figmi, a u projekat ide statički `opengraph-image.png`. `twitter.card` → `summary_large_image`
-- Ikonice po Next konvencijama u `src/app/`: `favicon.ico`, `icon.png`, `apple-icon.png` (180×180), iz `public/smal logo svg Miroslav Jovic Frontend Developer.svg` preko `sharp`-a; blok `icons` iz metadata se uklanja; stari fajlovi u `public/` se ne brišu bez pitanja
-- `src/app/portfolio/[category]/page.jsx`: `generateStaticParams` (`apps`, `games`, `websites` iz `mainPortfolio.js`) i `generateMetadata` sa naslovom i opisom po kategoriji; nepoznata kategorija i dalje 404; build prikazuje rutu kao SSG
-- Dashboard, login i register: title-ovi usklađeni sa template-om (deo tabele za odobrenje), `noindex` ostaje
-- `src/app/sitemap.js`: početna, `/portfolio`, tri kategorije, `/blog`, svi odobreni postovi (`lastModified` iz `updatedAt`, iz baze samo `slug` i `updatedAt`), `/contact`, `/privacy`, `/terms`; bez dashboard, login i register
-- `src/app/robots.js`: dozvoljeno sve osim `/api/`, link ka `https://miroslavjovic.com/sitemap.xml`; dashboard stranice se ne zabranjuju (Google mora da vidi njihov `noindex`)
-- `robots` blok iz root layout-a se briše
-- Canonical: `alternates.canonical` po stranici, relativno; NE u root layout-u
-- Blog post: `generateMetadata` dobija `openGraph` (title, description, `type: "article"`) po template-u; post koristi OG sliku sajta (slika posta je base64)
-- Ostaje kako jeste: `keywords`, `alt` i `title` atributi slika sa imenom, `verification.google`
-- `npm run lint`, `npm run test`, `npm run build` prolaze
+- `next/font/google` u root layout-u: **Lexend** (varijabilni font; naslovi h1–h3) i **Poppins** (tekst), sa `display: 'swap'`
+- Subsets `latin` i `latin-ext` (tekst sadrži ć, č, š, ž, đ, npr. „Jović")
+- Poppins samo u težinama koje se stvarno koriste (300, 400, 500, 700), bez italic-a
+- Fontovi preko CSS varijabli (`--font-lexend`, `--font-poppins`) na `<html>`; `font-family` u `globals.css` koristi te varijable uz postojeće fallback-ove
+- Oba `@import url(...)` reda na vrhu `globals.css` se uklanjaju
+- `.module.scss` koji direktno navode „Poppins" prelaze na varijablu, a `.module.css` se regeneriše sa `npm run sass:file`
+- Izgled teksta ostaje isti; ako se primeti razlika (npr. težina koja fali) → stati i pitati
+- Network tab: nema zahteva ka `fonts.googleapis.com` ni `fonts.gstatic.com`; fontovi stižu sa `/_next/static/media/`
+- `npm run lint`, `npm run test`, `npm run build`, `npm run sass:check` prolaze
 
 ## Notes
 
 <!-- Any extra notes -->
 
-- Audit (30.10.2026.): og:image je bio favicon od 96 px u `.ico` formatu sa URL-a preview deployment-a; sva četiri `icons` unosa vode na isti `.ico` sa razmacima u imenu; description ima ~340 karaktera i isti je na svim stranicama
-- Google u rezultatima prikazuje ~155–160 karaktera description-a; ne utiče na rangiranje, ali utiče na klikove
-- Odluke vlasnika (04.11.2026.): `sitemap.js` i `robots.js` obavezni; ikonice iz `smal logo svg …`; `TabTitle` uklonjen u 02; `robots` blok iz root layout-a se briše; svi novi title i description tekstovi idu vlasniku na odobrenje pre upisa
-- Stanje koda (30.11.2026.): root `layout.js` ima `title`, description od ~340 karaktera kopiran i u `twitter` i u `openGraph`, `icons` (četiri unosa na `/favico logo 96 … .ico`), `robots` blok, `openGraph.images` na isti `.ico`, `creator`, `category`, `publisher`, `applicationName`, `authors`, `keywords`, `verification`; nema `metadataBase` ni `twitter.card`
-- Title-ovi danas: `/portfolio` i `/portfolio/[category]` isti („Portfolio of Jović Miroslav | Frontend Developer", bez description-a); `/blog` „Jović Miroslav's Blog | Frontend Developer" (description je root tekst sa uvodom, kopiran tri puta); blog post „Jović Miroslav's Blog: ${post.title}" sa `description1`; `/contact`, `/privacy`, `/terms` imaju title + description kopirane u `twitter` i `openGraph`; dashboard „Dashboard for your blogs", login „Login to Dashboard", register „Register for using Dashboard" — sva tri sa `robots: { index: false, follow: false }`
-- Početna `src/app/page.js` nema svoj `metadata` (koristi root)
-- Iznad `metadata` blokova stoje komentari `// Static metadata` / `// Dynamic metadata` — ostaju
-- `/portfolio/[category]` ima statički `metadata` i `getData` sa `notFound()`; kategorije su ključevi `itemsPortfolio` (`apps`, `games`, `websites`)
-- Blog post `generateMetadata` i stranica čitaju post preko `fetch` ka sopstvenom API-ju (`BASE_API_URL`); prelazak na direktno čitanje baze je feature 10 — ovde se ne menja
-- Sitemap čita bazu direktno: `connectToDB` + `Post` + `PUBLIC_POSTS_FILTER` iz `src/utils/postApproval.js`, sa projekcijom samo `slug` i `updatedAt` (bez base64 slika)
-- `sharp@0.35.5` je instaliran kao zavisnost `next@16.4.6`; nije direktna zavisnost projekta
-- `public/` ima `favico logo 96 … .ico`, `logo 96 … .png`, `small logo … .png`, `small logo … 48.png` i `smal logo svg … .svg` — ne brišu se bez pitanja
-- Pre implementacije pročitati aktuelnu Next 16 dokumentaciju u `node_modules/next/dist/docs/` (metadata, `generateMetadata`, `opengraph-image`, app icons, `sitemap`, `robots`)
+- Stanje koda (01.12.2026.): `globals.css` red 1 učitava Lexend `wght@100..900`, red 3 Poppins u 18 varijanti (100–900, normal i italic), oba sa `display=swap`
+- `font-family: "Poppins", sans-serif` u `globals.css` na `html, body` (red 99) i na `input, textarea, button` (red 148); `font-family: "Lexend", sans-serif` sa `font-weight: 500` na `h1, h2, h3` (red 107)
+- „Poppins" direktno navode četiri `.module.scss` (i njihovi `.module.css`): `src/app/contact/page.module.scss`, `MiniHeadline/miniHeadline.module.scss`, `homePage/about/about.module.scss`, `homePage/technologies/technologies.module.scss`. „Lexend" nijedan `.module.scss` ne navodi
+- Grep težina (01.12.2026.): u `.module.scss` 300, 400, 500 i `bold`; u `globals.css` 500. `h4` (dashboard `OwnPosts` i `PendingPostCard`) nema svoju težinu, pa koristi podrazumevani `bold` (700) u Poppins-u. Nigde nema `font-style: italic`, `<em>`, `<i>`, `<strong>` ni `<b>` → italic nije potreban
+- Lexend se svuda koristi sa 500, ali je varijabilni font, pa se učitava ceo (bez `weight`)
+- `body` ima `font-optical-sizing: auto` i `font-style: normal` — ostaju
+- Root `layout.js` ima komentare `// components`, `// styles` i `// Static metadata` — ostaju; `className` sa varijablama ide na `<html>`
+- Fontovi u `assets/fonts/` (Lexend Medium i Poppins Regular, TTF sa OFL licencama) služe samo OG slici iz 08 (`src/app/opengraph-image.js`), jer `ImageResponse` ne čita CSS; ovaj feature ih ne dira
+- Pre implementacije pročitati aktuelnu Next 16 dokumentaciju za fontove u `node_modules/next/dist/docs/` (https://nextjs.org/docs/app/getting-started/fonts)
 - Iz 01: lokalni build sa `$env:NEXT_PUBLIC_NAME_OF_LINK = 'https://jovic-dev.vercel.app'; npm run build` (do feature-a 10)
-- Iz 02: u dev bazi postoji test korisnik `imgtest210028`
-- Odluka vlasnika (30.11.2026.): skripta za ikonice (`sharp` iz SVG-a) ostaje u `scripts/`, da bi ikonice mogle ponovo da se generišu
-- Odobreni tekstovi (30.11.2026.), template „%s | Miroslav Jović":
-  1. `/` — default „Miroslav Jović | Frontend Developer"; „Frontend developer building fast, responsive websites and web apps with React and Next.js. Explore my portfolio, blog and the technologies I work with."
-  2. `/portfolio` — „Portfolio"; „Browse my work by category: web apps, browser games and websites, built with React, Next.js, JavaScript and modern CSS."
-  3. `/portfolio/apps` — „Apps Portfolio"; „Web apps I built with React, Next.js and JavaScript, from SaaS tools and marketplaces to habit trackers and client projects."
-  4. `/portfolio/games` — „Games Portfolio"; „Browser games I built with JavaScript and React: Blackjack, Poker, Memory game, Puzzle, Snake and Tic tac toe."
-  5. `/portfolio/websites` — „Websites Portfolio"; „Websites I built for companies, studios and brands: responsive, fast and easy to use on every device."
-  6. `/blog` — „Blog"; „Articles about frontend development, JavaScript, React, CSS and web performance. Register in the dashboard to write and publish your own post."
-  7. `/blog/[slug]` — naslov posta; `description1`, duži od 155 karaktera se seče na celoj reči uz „…"
-  8. `/contact` — „Contact"; „Get in touch with Miroslav Jović, frontend developer. Send a message about a project, a job opportunity or a collaboration."
-  9. `/privacy` — „Privacy Policy"; „Privacy policy of miroslavjovic.com: what information is collected, how analytics and cookies are used and how your data is protected."
-  10. `/terms` — „Terms of Service"; „Terms of service for miroslavjovic.com: use of the website, intellectual property, project demonstrations and external services."
-  11. `/dashboard` — „Dashboard"; `/dashboard/login` — „Login"; `/dashboard/register` — „Register" (bez description-a, noindex)
-- Odluke vlasnika (30.11.2026.): jedna funkcija u `src/utils/` sklapa title, description, canonical, `openGraph` i `twitter` po stranici (Next spaja metadata plitko), sa testom; sitemap ima `revalidate = 3600`; skripta za ikonice je `scripts/generate-icons.mjs` sa komandom `npm run icons` i upisom u README
-- Implementacija (30.11.2026.): `src/utils/pageMetadata.js` (`pageMetadata`, `socialMetadata`, `fullTitle`, `shortenDescription`, konstante sajta) i `src/utils/sitemapEntries.js`, oba sa testom. Root `layout.js` ima `metadataBase`, template i `socialMetadata`; `icons`, `robots` i stari `twitter`/`openGraph` su obrisani, a `keywords`, `creator`, `category`, `publisher`, `applicationName`, `authors` i `verification` ostaju
-- Stranica koja postavi svoj `openGraph` ne dobija sliku iz `src/app/opengraph-image.js` (provereno u build-u: games, blog i post su bili bez `og:image`), pa `socialMetadata` svakoj stranici izričito daje `/opengraph-image` i `/twitter-image` (1200×630). `twitter-image.js` samo ponovo izvozi `opengraph-image.js`
-- `/portfolio/[category]`: `generateStaticParams` + `dynamicParams = false`, pa svaka adresa van tri kategorije daje 404 (i `/portfolio/constructor`, koji je ranije prolazio `itemsPortfolio[category]` proveru)
-- OG slika: tamna pozadina `#02000f`, mali logo, „Miroslav Jović", „Frontend Developer" u plavoj boji logoa, „miroslavjovic.com". Generiše se jednom, pri build-u (statična ruta)
-- Odluke vlasnika (30.11.2026.): plava linija na dnu OG slike se briše (bila je samo ukras); OG slika koristi fontove sajta preko TTF fajlova u repou, a ne preuzimanjem sa Google-a pri build-u (build ne sme da zavisi od spoljnog servisa)
-- Fontovi za OG sliku: `assets/fonts/Lexend-Medium.ttf` (ime, kao naslovi na sajtu: Lexend 500) i `assets/fonts/Poppins-Regular.ttf` (ostatak, kao tekst na sajtu), uz `OFL-Lexend.txt` i `OFL-Poppins.txt` (licenca traži da stoji uz fajlove). Puni statički TTF-ovi iz `googlefonts/lexend` i `google/fonts`, jer Google Fonts CSS za browser daje samo subset WOFF/WOFF2. Van `public/`, da ih sajt ne servira
-- Ikonice: `favicon.ico` (16, 32, 48), `icon.png` (192), `apple-icon.png` (180, na tamnoj pozadini sa 15% razmaka, jer iOS providnu ikonicu stavlja na crno). `.ico` slaže `buildIco` u skripti, sa testom
-- Sitemap: ako baza ne odgovori, vraća samo javne stranice i loguje grešku, umesto da obori build; takav sitemap važi do sat vremena
-- `<img>` u `opengraph-image.js` ima `eslint-disable-next-line @next/next/no-img-element`, jer `ImageResponse` crta samo običan `img` (izuzetak iz coding-standards)
-- Odluke vlasnika (30.11.2026.): OG slika sa Lexend/Poppins fontovima je odobrena; u `portfolio/[category]/page.jsx` komentar `// Static metadata` je zamenjen sa `// Dynamic metadata` iznad `generateMetadata` (statičkog `metadata` tu više nema)
-- Posle deploy-a na produkciju: vlasnik proverava link u OG alatu (npr. LinkedIn Post Inspector) i prijavljuje sitemap u Google Search Console, uz vođenje klik po klik
-- Provera lokalno (production build, dev baza): sve stranice imaju title po template-u, svoj description i canonical, `og:image`/`twitter:image` na `https://miroslavjovic.com/...`, `twitter:card` = `summary_large_image`; dashboard, login i register imaju `noindex`; `robots.txt` zabranjuje samo `/api/`; sitemap ima 9 stranica i odobrene postove; build bez upozorenja o `metadataBase`; lint, testovi (145), format i `check:ssr` prolaze
+- Testiranje: vizuelno poređenje početne, portfolija i bloga pre i posle, u oba moda; slova ć, č, š, ž, đ izgledaju kao ostatak teksta
+- Implementacija (01.12.2026.): root `layout.js` učitava `Lexend` (bez `weight`, varijabilni 100–900) i `Poppins` (`300`, `400`, `500`, `700`, samo `normal`), oba sa `latin` + `latin-ext`, `display: "swap"` i varijablama `--font-lexend` / `--font-poppins` na `<html>`. `globals.css` i četiri `.module.scss` koriste `var(--font-…), sans-serif`; `.module.css` regenerisani, diff je samo `font-family` i završni red
+- Provera build-a (01.12.2026.): u HTML-u i CSS-u nema `fonts.googleapis.com` ni `fonts.gstatic.com`; `@font-face` postoji za Lexend 100–900 i Poppins 300/400/500/700; HTML preload-uje 10 woff2 fajlova (latin + latin-ext za Lexend i za četiri težine Poppins-a), ukupno ~127 KB. `latin-ext` bi se i inače preuzimao, jer „Jović" ima ć (U+0107)
+- Podsetnik iz 08: kad vlasnik posle ovog feature-a pusti `develop` u `master` i prođe deploy, proverava link sajta u OG alatu (npr. LinkedIn Post Inspector) i prijavljuje `https://miroslavjovic.com/sitemap.xml` u Google Search Console, uz vođenje klik po klik. Ako se `master` ne pušta posle ovog feature-a, podsetnik prelazi u feature 10
 
 ## History
 
@@ -149,3 +116,9 @@ Sajt sada ima sređene podatke za pretraživače i društvene mreže. Sve adrese
 Umesto male ikonice od 96 piksela, link ka sajtu na društvenim mrežama i u aplikacijama za poruke sada prikazuje veliku sliku sa logoom, imenom, zanimanjem i adresom sajta, u bojama i fontovima sajta. Slika se pravi iz koda jednom, pri build-u. Fontovi su dodati u projekat zajedno sa licencom, da build ne bi zavisio od spoljnog servisa, a vlasnik je posle dve izmene odobrio izgled. Ikonice za tab, telefone i Apple uređaje prave se iz malog logoa jednom komandom, koja je pokrivena testom i upisana u uputstvo, a stari fajlovi su ostali netaknuti. Stranice tri kategorije portfolija se prave unapred, pri build-u, a svaka druga adresa u portfoliju daje stranicu za nepostojeću adresu. Usput je zatvorena sitna rupa zbog koje jedna takva adresa nije davala tu stranicu.
 
 Sajt sada ima mapu sajta sa svim javnim stranicama i odobrenim postovima, sa datumom poslednje izmene. Mapa se osvežava najviše jednom na sat, bez novog deploy-a. Fajl za pretraživače zabranjuje samo API i pokazuje na mapu, a dashboard nije zabranjen, da bi Google video da ga ne sme indeksirati. Uklonjena su podrazumevana podešavanja za pretraživače i stari unosi za ikonice, a ključne reči i potvrda vlasništva za Google ostaju. Lint, testovi, provera formata, production build i provera serverskog HTML-a prolaze. Posle puštanja u produkciju vlasnik proverava sliku u alatu za pregled linkova i prijavljuje mapu sajta u Google Search Console.
+
+### Tuesday, 01.12.2026. | 21:25 — Fontovi sa sajta
+
+Fontovi se više ne preuzimaju sa Google-a pri svakoj poseti, što je bio jedan od nalaza audita, jer je to učitavanje blokiralo prvi prikaz stranice. Sada se pri build-u ugrađuju u sam sajt i stižu sa iste adrese kao i ostatak sajta. Browser ih dobija odmah na početku učitavanja stranice, a tekst se do tada prikazuje rezervnim fontom podešenim tako da se raspored ne pomera. Za tekst se umesto 18 varijanti učitavaju samo četiri težine koje sajt zaista koristi, bez kosih slova. Font naslova je jedan fajl koji pokriva sve težine. Oba fonta imaju i slova sa kvačicama, pa ime vlasnika izgleda kao ostatak teksta. Svi stilovi koji su direktno navodili ime fonta sada koriste zajedničku vrednost, a izgled sajta je ostao isti.
+
+Fontovi za sliku za deljenje linka nisu dirani. U izgrađenom sajtu nema nijednog zahteva ka Google-u. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze.
