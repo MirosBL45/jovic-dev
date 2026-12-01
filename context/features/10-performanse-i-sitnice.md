@@ -22,6 +22,7 @@ Faza 4, fajl 4/4 — kraj plana. Blog stranice čitaju bazu direktno umesto prek
 
 - Stranice već imaju svoj `<main>`, pa se `<main>` ne dodaje u layout.
 - Slike postova ostaju base64 u bazi (odluka vlasnika); izbor polja samo smanjuje koliko se vuče za listu.
+- Podsetnik iz 08: ako još nije urađeno posle feature-a 09, kad vlasnik pusti `develop` u `master` i prođe deploy, proverava link sajta u OG alatu (npr. LinkedIn Post Inspector) i prijavljuje `https://miroslavjovic.com/sitemap.xml` u Google Search Console. Claude Code ga vodi klik po klik.
 
 ## Testiranje
 

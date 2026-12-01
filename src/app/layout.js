@@ -1,3 +1,4 @@
+import { Lexend, Poppins } from "next/font/google";
 // components
 import Navbar from "@/components/PageComponents/navbar/Navbar";
 import Footer from "@/components/PageComponents/footer/Footer";
@@ -14,6 +15,21 @@ import {
 
 // styles
 import "./globals.css";
+
+// fonts, served from the site: Lexend for headings (variable), Poppins only in the weights the site uses
+const lexend = Lexend({
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
+  variable: "--font-lexend",
+});
+
+const poppins = Poppins({
+  weight: ["300", "400", "500", "700"],
+  style: ["normal"],
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
+  variable: "--font-poppins",
+});
 
 // Static metadata
 export const metadata = {
@@ -33,7 +49,12 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
+    <html
+      lang="en"
+      className={`${lexend.variable} ${poppins.variable}`}
+      suppressHydrationWarning
+      data-scroll-behavior="smooth"
+    >
       <Scroll />
       <body>
         <ThemeProvider

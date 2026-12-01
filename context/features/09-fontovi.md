@@ -15,6 +15,8 @@ Faza 4, fajl 3/4. Google Fonts se sada učitavaju preko dva `@import url(...)` r
 ## Napomene
 
 - Tekst mora izgledati isto kao pre — ako se primeti razlika (npr. težina koja fali), stati i pitati.
+- Podsetnik iz 08: kad vlasnik posle ovog feature-a pusti `develop` u `master` i prođe deploy, proverava link sajta u OG alatu (npr. LinkedIn Post Inspector) i prijavljuje `https://miroslavjovic.com/sitemap.xml` u Google Search Console. Claude Code ga vodi klik po klik. Ako se `master` ne pušta posle ovog feature-a, podsetnik prelazi u feature 10.
+- Fontovi u `assets/fonts/` (Lexend Medium i Poppins Regular, TTF sa OFL licencama) služe samo OG slici iz 08 (`src/app/opengraph-image.js`), jer `ImageResponse` ne čita CSS; promena fontova sajta ih ne dira.
 
 ## Testiranje
 
