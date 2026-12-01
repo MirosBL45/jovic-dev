@@ -1,4 +1,4 @@
-# Current Feature: Fix — Login redirect
+# Current Feature: 09 — Fontovi preko next/font
 
 ## Status
 
@@ -10,25 +10,34 @@ Completed
 
 <!-- Goals & requirements -->
 
-- Posle prijave (Google i email + lozinka) korisnik ide pravo na `/dashboard`, bez trenutnog prikaza prazne forme na `/dashboard/login`
-- `callbackUrl: "/dashboard"` u oba `signIn` poziva u `LoginClient.jsx`; neuspešna prijava i dalje ide na `/dashboard/login?error=...` (`pages.error`) sa istom porukom
-- `login/page.jsx` (serverska): `getServerSession` → ako postoji sesija, `redirect("/dashboard")` iz `next/navigation`, pa ulogovan korisnik na `/dashboard/login` ne dobija formu
-- Postojeći `useEffect` sa `router.push` u `LoginClient.jsx` ostaje kao rezerva; komentari se ne diraju; izgled ostaje isti
-- Ručni test lokalno (dev baza): login Google, login email + lozinka, pogrešna lozinka (poruka ispod forme), otvaranje `/dashboard/login` kad si već ulogovan, logout
-- `npm run lint`, `npm run test` i `npm run build` prolaze
+- `next/font/google` u root layout-u: **Lexend** (varijabilni font; naslovi h1–h3) i **Poppins** (tekst), sa `display: 'swap'`
+- Subsets `latin` i `latin-ext` (tekst sadrži ć, č, š, ž, đ, npr. „Jović")
+- Poppins samo u težinama koje se stvarno koriste (300, 400, 500, 700), bez italic-a
+- Fontovi preko CSS varijabli (`--font-lexend`, `--font-poppins`) na `<html>`; `font-family` u `globals.css` koristi te varijable uz postojeće fallback-ove
+- Oba `@import url(...)` reda na vrhu `globals.css` se uklanjaju
+- `.module.scss` koji direktno navode „Poppins" prelaze na varijablu, a `.module.css` se regeneriše sa `npm run sass:file`
+- Izgled teksta ostaje isti; ako se primeti razlika (npr. težina koja fali) → stati i pitati
+- Network tab: nema zahteva ka `fonts.googleapis.com` ni `fonts.gstatic.com`; fontovi stižu sa `/_next/static/media/`
+- `npm run lint`, `npm run test`, `npm run build`, `npm run sass:check` prolaze
 
 ## Notes
 
 <!-- Any extra notes -->
 
-- Prijavio vlasnik (27.11.2026.) na produkciji: posle prijave se na trenutak vidi prazna forma za login, pa se prelazi na dashboard; isto za Google i za email + lozinku
-- Uzrok: `signIn` bez `callbackUrl` u next-auth v4 vraća na `window.location.href` (`/dashboard/login`), uz novo učitavanje stranice; `SessionProvider` nema sesiju sa servera, pa je status prvo `loading`, a kad postane `authenticated`, `LoginClient` iscrtava formu dok `useEffect` ne pozove `router.push("/dashboard")` i dok server ne pripremi dinamičku `/dashboard`
-- Odluka vlasnika (27.11.2026.): popravka odmah, na grani `fix/login-redirect` iz `develop`-a (opcija 1), umesto u feature-u 10
-- Next 16 `redirect()` u serverskoj komponenti baca `NEXT_REDIRECT`; u streaming kontekstu (login ima `loading.jsx`) šalje meta tag za preusmeravanje na klijentu umesto 307
-- Obrnuti smer (neulogovan na `/dashboard` → login) nije deo ovog fix-a: tamo se ne vidi forma, nego kratko „Loading User..."
-- Ručni test vlasnika (27.11.2026.): Google i email + lozinka bez blica forme, pogrešna lozinka daje poruku, `/dashboard/login` kad si ulogovan prebacuje na dashboard, logout radi
-- Iz 02: u dev bazi postoji test korisnik `imgtest210028`
+- Stanje koda (01.12.2026.): `globals.css` red 1 učitava Lexend `wght@100..900`, red 3 Poppins u 18 varijanti (100–900, normal i italic), oba sa `display=swap`
+- `font-family: "Poppins", sans-serif` u `globals.css` na `html, body` (red 99) i na `input, textarea, button` (red 148); `font-family: "Lexend", sans-serif` sa `font-weight: 500` na `h1, h2, h3` (red 107)
+- „Poppins" direktno navode četiri `.module.scss` (i njihovi `.module.css`): `src/app/contact/page.module.scss`, `MiniHeadline/miniHeadline.module.scss`, `homePage/about/about.module.scss`, `homePage/technologies/technologies.module.scss`. „Lexend" nijedan `.module.scss` ne navodi
+- Grep težina (01.12.2026.): u `.module.scss` 300, 400, 500 i `bold`; u `globals.css` 500. `h4` (dashboard `OwnPosts` i `PendingPostCard`) nema svoju težinu, pa koristi podrazumevani `bold` (700) u Poppins-u. Nigde nema `font-style: italic`, `<em>`, `<i>`, `<strong>` ni `<b>` → italic nije potreban
+- Lexend se svuda koristi sa 500, ali je varijabilni font, pa se učitava ceo (bez `weight`)
+- `body` ima `font-optical-sizing: auto` i `font-style: normal` — ostaju
+- Root `layout.js` ima komentare `// components`, `// styles` i `// Static metadata` — ostaju; `className` sa varijablama ide na `<html>`
+- Fontovi u `assets/fonts/` (Lexend Medium i Poppins Regular, TTF sa OFL licencama) služe samo OG slici iz 08 (`src/app/opengraph-image.js`), jer `ImageResponse` ne čita CSS; ovaj feature ih ne dira
+- Pre implementacije pročitati aktuelnu Next 16 dokumentaciju za fontove u `node_modules/next/dist/docs/` (https://nextjs.org/docs/app/getting-started/fonts)
 - Iz 01: lokalni build sa `$env:NEXT_PUBLIC_NAME_OF_LINK = 'https://jovic-dev.vercel.app'; npm run build` (do feature-a 10)
+- Testiranje: vizuelno poređenje početne, portfolija i bloga pre i posle, u oba moda; slova ć, č, š, ž, đ izgledaju kao ostatak teksta
+- Implementacija (01.12.2026.): root `layout.js` učitava `Lexend` (bez `weight`, varijabilni 100–900) i `Poppins` (`300`, `400`, `500`, `700`, samo `normal`), oba sa `latin` + `latin-ext`, `display: "swap"` i varijablama `--font-lexend` / `--font-poppins` na `<html>`. `globals.css` i četiri `.module.scss` koriste `var(--font-…), sans-serif`; `.module.css` regenerisani, diff je samo `font-family` i završni red
+- Provera build-a (01.12.2026.): u HTML-u i CSS-u nema `fonts.googleapis.com` ni `fonts.gstatic.com`; `@font-face` postoji za Lexend 100–900 i Poppins 300/400/500/700; HTML preload-uje 10 woff2 fajlova (latin + latin-ext za Lexend i za četiri težine Poppins-a), ukupno ~127 KB. `latin-ext` bi se i inače preuzimao, jer „Jović" ima ć (U+0107)
+- Podsetnik iz 08: kad vlasnik posle ovog feature-a pusti `develop` u `master` i prođe deploy, proverava link sajta u OG alatu (npr. LinkedIn Post Inspector) i prijavljuje `https://miroslavjovic.com/sitemap.xml` u Google Search Console, uz vođenje klik po klik. Ako se `master` ne pušta posle ovog feature-a, podsetnik prelazi u feature 10
 
 ## History
 
@@ -87,3 +96,29 @@ Istog dana je odobravanje pušteno u produkciju. Preview build sa razvojne grane
 ### Friday, 27.11.2026. | 22:14 — Preusmeravanje posle prijave
 
 Vlasnik je na produkciji primetio da se posle prijave, preko Google-a ili email-a sa lozinkom, na trenutak vidi prazna forma za prijavu, pa tek onda dashboard. Uzrok je bio što se posle prijave korisnik vraćao na stranicu sa koje je kliknuo, odnosno na stranicu za prijavu, koja se ponovo učitavala. Browser je tek tada saznavao da je korisnik ulogovan, na kratko prikazivao formu i tek onda prelazio na dashboard. Sada prijava vodi pravo na dashboard, a stranica za prijavu već na serveru prebacuje ulogovanog korisnika na dashboard, pa forma ne stigne da se pojavi. Neuspešna prijava i dalje ostaje na stranici za prijavu sa istom porukom, a izgled se nije promenio. Lint, testovi i production build prolaze, a vlasnik je ručno proverio oba načina prijave, pogrešnu lozinku, otvaranje stranice za prijavu kad je već ulogovan i odjavu.
+
+### Saturday, 28.11.2026. | 19:11 — Izmena posta
+
+Blog sada ima i izmenu posta, pa je ceo CRUD na mestu. Post menja samo njegov vlasnik, a vlasnik sajta tuđe postove i dalje samo odobrava ili briše. Server za svaku izmenu proverava prijavu i vlasništvo iz sesije, primenjuje ista pravila kao pri pravljenju posta i prihvata samo polja koja smeju da se menjaju. Slug, autor, vlasnik i datum pravljenja ostaju isti, pa stari linkovi ne pucaju. Slike su pri izmeni opcione: ako se ne izabere nova, ostaje stara, a nova slika i dalje sme da ima najviše 1 MB. Izmena vlasnika sajta se objavljuje odmah. Izmena bilo koga drugog vraća post na čekanje, pa post nestaje sa javnog bloga dok ga vlasnik ponovo ne odobri, a vlasniku stiže mejl da je post izmenjen. U sekciji postova na čekanju izmenjen post ima oznaku „Edited", bez promene šeme baze i bez migracije.
+
+Svaki post u dashboard-u ima dugme „Edit". Ista forma služi za pravljenje i za izmenu: popunjava se vrednostima posta, prikazuje trenutne slike, slug je zaključan, a dugme „Cancel" vraća formu na pravljenje novog posta. Po odluci vlasnika, glavna komponenta dashboard-a je isečena na manje delove: listu postova, formu, deo forme za jednu polovinu posta, polje za sliku i posebnu logiku za čuvanje. Stilovi su podeljeni po tim delovima bez promene pravila, a postojeći komentari su premešteni doslovno uz svoj kod. Odobreni su tekstovi za grešku pri izmeni, zabranu izmene tuđeg posta, oznaku izmenjenog posta i naslov mejla. Pravila pristupa, validacija izmene, oznaka izmenjenog posta i mejl pokriveni su testovima. Lint, testovi, provera stilova i formata i production build prolaze, a vlasnik je ručno proverio ceo tok na dev bazi, uključujući i odbijanje izmene tuđeg posta iz konzole.
+
+### Sunday, 29.11.2026. | 18:35 — Tema i server rendering
+
+Server sada šalje celu stranicu sa sadržajem, pa se sajt vidi i pre učitavanja JavaScript-a, što je bio najveći nalaz audita. Tema je prešla na gotovu biblioteku za teme: postavlja se pre prvog prikaza, bez bljeska, sajt prati temu operativnog sistema i odmah reaguje na njenu promenu, a posle klika na prekidač pamti izbor. Posetioci kojima je stara implementacija sama upisala temu ponovo prate sistem, jer se izbor čuva pod novim ključem. Stara komponenta za temu je po odluci vlasnika obrisana zajedno sa svojim komentarima. Slike i stilovi koji zavise od teme sada se biraju samo CSS-om: logo, slike u sekciji o meni, linija u sekciji tehnologija i prekidač, čija su oba opisa na prelazu mišem tačna od prvog prikaza. Prekidač je pravo dugme, radi sa tastature i vidljivo je kad je fokusiran, a izgled sajta u oba moda je isti kao pre. Nova komanda posle build-a proverava da početna i portfolio stižu sa servera sa naslovima i navigacijom; na starom build-u pada, na novom prolazi, i pokrivena je testom.
+
+Po odluci vlasnika obrisana je komponenta tastature i miša sa početne, koja se odavno nije prikazivala, zajedno sa svojim stilovima i svim njenim slikama. Ponovo je probano podešavanje koje pri prelasku na drugu stranicu gasi glatko skrolovanje. Linkovi na sekcije početne sa druge stranice u razvojnom režimu i dalje nisu radili iz prvog klika, ali se pokazalo da je problem postojao i pre ovog feature-a i da u production build-u nije postojao. Uzrok je bio što se sekcija tražila posle fiksnog kratkog vremena, pre nego što se u razvojnom režimu pojavi. Po odluci vlasnika to je ispravljeno tako da se sekcija traži dok se ne pojavi, najduže dve sekunde, pa je podešavanje za skrolovanje ostalo: nova stranica se otvara odmah na vrhu, a skrol unutar stranice ostaje gladak. Prelazak dve komponente početne na serverske, kojima tema više ne treba, zapisan je za poslednji feature. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze, a vlasnik je ručno proverio temu, prekidač, slike u oba moda, rad bez JavaScript-a i skrolovanje.
+
+### Monday, 30.11.2026. | 20:08 — Metadata, slika za deljenje i ikonice
+
+Sajt sada ima sređene podatke za pretraživače i društvene mreže. Sve adrese u tim podacima vode na pravi domen, a ne na adresu nekog preview deployment-a. Svaka javna stranica ima svoj naslov sa imenom vlasnika na kraju i svoj kratak opis, do 155 karaktera, koliko Google prikazuje u rezultatima. Ranije je na skoro svim stranicama stajao isti opis od oko 340 karaktera. Vlasnik je odobrio sve nove naslove i opise pre upisa. Opis blog posta je prvi opis iz posta, skraćen na celoj reči kad je predugačak. Svaka stranica pokazuje na svoju zvaničnu adresu, a naslov, opis i slika za deljenje definišu se na jednom mestu za sve stranice, jer bi se inače izgubili na stranicama koje postavljaju sopstvene podatke. To je pokriveno testovima. Stranice dashboard-a, prijave i registracije dobile su kratke naslove i i dalje su skrivene od pretraživača.
+
+Umesto male ikonice od 96 piksela, link ka sajtu na društvenim mrežama i u aplikacijama za poruke sada prikazuje veliku sliku sa logoom, imenom, zanimanjem i adresom sajta, u bojama i fontovima sajta. Slika se pravi iz koda jednom, pri build-u. Fontovi su dodati u projekat zajedno sa licencom, da build ne bi zavisio od spoljnog servisa, a vlasnik je posle dve izmene odobrio izgled. Ikonice za tab, telefone i Apple uređaje prave se iz malog logoa jednom komandom, koja je pokrivena testom i upisana u uputstvo, a stari fajlovi su ostali netaknuti. Stranice tri kategorije portfolija se prave unapred, pri build-u, a svaka druga adresa u portfoliju daje stranicu za nepostojeću adresu. Usput je zatvorena sitna rupa zbog koje jedna takva adresa nije davala tu stranicu.
+
+Sajt sada ima mapu sajta sa svim javnim stranicama i odobrenim postovima, sa datumom poslednje izmene. Mapa se osvežava najviše jednom na sat, bez novog deploy-a. Fajl za pretraživače zabranjuje samo API i pokazuje na mapu, a dashboard nije zabranjen, da bi Google video da ga ne sme indeksirati. Uklonjena su podrazumevana podešavanja za pretraživače i stari unosi za ikonice, a ključne reči i potvrda vlasništva za Google ostaju. Lint, testovi, provera formata, production build i provera serverskog HTML-a prolaze. Posle puštanja u produkciju vlasnik proverava sliku u alatu za pregled linkova i prijavljuje mapu sajta u Google Search Console.
+
+### Tuesday, 01.12.2026. | 21:25 — Fontovi sa sajta
+
+Fontovi se više ne preuzimaju sa Google-a pri svakoj poseti, što je bio jedan od nalaza audita, jer je to učitavanje blokiralo prvi prikaz stranice. Sada se pri build-u ugrađuju u sam sajt i stižu sa iste adrese kao i ostatak sajta. Browser ih dobija odmah na početku učitavanja stranice, a tekst se do tada prikazuje rezervnim fontom podešenim tako da se raspored ne pomera. Za tekst se umesto 18 varijanti učitavaju samo četiri težine koje sajt zaista koristi, bez kosih slova. Font naslova je jedan fajl koji pokriva sve težine. Oba fonta imaju i slova sa kvačicama, pa ime vlasnika izgleda kao ostatak teksta. Svi stilovi koji su direktno navodili ime fonta sada koriste zajedničku vrednost, a izgled sajta je ostao isti.
+
+Fontovi za sliku za deljenje linka nisu dirani. U izgrađenom sajtu nema nijednog zahteva ka Google-u. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze.

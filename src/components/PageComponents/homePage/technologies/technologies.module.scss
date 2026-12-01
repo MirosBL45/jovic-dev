@@ -8,6 +8,12 @@
   }
 }
 
+// show only the line for the current theme
+:global(html:not(.dark)) .forDarkTheme,
+:global(html.dark) .forLightTheme {
+  display: none;
+}
+
 .allTechnologies {
   display: flex;
   flex-direction: column;
@@ -62,7 +68,7 @@
 
   h3 {
     position: relative;
-    font-family: "Poppins", sans-serif;
+    font-family: var(--font-poppins), sans-serif;
     font-size: var(--regular-font);
     font-weight: 500;
   }

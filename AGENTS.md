@@ -21,6 +21,7 @@ Read the following to get the full context of the project:
 - **SCSS → CSS, jedan fajl**: `npm run sass:file -- putanja/ime.module.scss putanja/ime.module.css` (od feature-a 00)
 - **Provera da li se svaki `.module.css` poklapa sa svojim `.module.scss`**: `npm run sass:check` (od feature-a 00)
 - **Baza**: `npm run db:info`, `npm run db:backup`, `npm run db:restore` (od feature-a 01)
+- **Provera da server šalje sadržaj** (posle `npm run build`): `npm run check:ssr` (od feature-a 07)
 
 **IMPORTANT:** Do not add Claude or Codex or any AI to any commit messages
 **INFO:** If there is changed name of some files, I done it, and that also goes to GitHub

@@ -3,26 +3,18 @@ import Link from "next/link";
 
 // data
 import { privacyDataText } from "@/utils/allData/privacy";
+import { pageMetadata } from "@/utils/pageMetadata";
 
 // style
 import styles from "./page.module.css";
 
 // Static metadata
-export const metadata = {
-  title: "Privacy Policy Jović Miroslav | Frontend Developer",
+export const metadata = pageMetadata({
+  title: "Privacy Policy",
   description:
-    "Contact Jović Miroslav on the web. Send me a message, I look forward to our meeting. Explore my portfolio showcasing quick, stable, and responsive online applications and websites crafted with Next.js, React, MongoDB, Mongoose, and SWR. As a frontend developer, I bring digital dreams to life with cutting-edge technologies, ensuring seamless user experiences. Dive into my work and discover the power of innovative frontend development",
-  twitter: {
-    title: "Privacy Policy Jović Miroslav | Frontend Developer",
-    description:
-      "Contact Jović Miroslav on the web. Send me a message, I look forward to our meeting. Explore my portfolio showcasing quick, stable, and responsive online applications and websites crafted with Next.js, React, MongoDB, Mongoose, and SWR. As a frontend developer, I bring digital dreams to life with cutting-edge technologies, ensuring seamless user experiences. Dive into my work and discover the power of innovative frontend development",
-  },
-  openGraph: {
-    title: "Privacy Policy Jović Miroslav | Frontend Developer",
-    description:
-      "Contact Jović Miroslav on the web. Send me a message, I look forward to our meeting. Explore my portfolio showcasing quick, stable, and responsive online applications and websites crafted with Next.js, React, MongoDB, Mongoose, and SWR. As a frontend developer, I bring digital dreams to life with cutting-edge technologies, ensuring seamless user experiences. Dive into my work and discover the power of innovative frontend development",
-  },
-};
+    "Privacy policy of miroslavjovic.com: what information is collected, how analytics and cookies are used and how your data is protected.",
+  path: "/privacy",
+});
 
 function Privacy() {
   return (

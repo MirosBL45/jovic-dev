@@ -55,6 +55,11 @@
   }
 }
 
+:global(html:not(.dark)) .forDarkTheme,
+:global(html.dark) .forLightTheme {
+  display: none;
+}
+
 .links {
   display: flex;
   align-items: center;

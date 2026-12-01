@@ -30,10 +30,22 @@
 .horizontalLine {
   width: calc(var(--max-width) - var(--big-width-padding));
   height: 1px;
+  border: none;
+  border-bottom: 1px solid rgba(1, 0, 10, 0.35);
+
+  :global(html.dark) & {
+    border-bottom-color: var(--footer-line);
+  }
 
   @media screen and (max-width: 1250px) {
     width: 92vw;
   }
+}
+
+// show only the images for the current theme
+:global(html:not(.dark)) .forDarkTheme,
+:global(html.dark) .forLightTheme {
+  display: none;
 }
 
 .textandIcons {
@@ -46,7 +58,7 @@
 
     h3 {
       font-size: var(--regular-font);
-      font-family: "Poppins", sans-serif;
+      font-family: var(--font-poppins), sans-serif;
       font-weight: 500;
       display: inline;
     }

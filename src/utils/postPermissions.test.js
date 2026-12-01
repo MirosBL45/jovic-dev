@@ -3,9 +3,11 @@ import {
   canApprovePosts,
   canCreatePost,
   canDeletePost,
+  canEditPost,
   canListOwnPosts,
   getOwnerId,
   isApprovedOnCreate,
+  isApprovedOnUpdate,
 } from "./postPermissions";
 
 const ADMIN_ID = "google:admin";
@@ -69,6 +71,36 @@ describe("canDeletePost", () => {
   });
 });
 
+describe("canEditPost", () => {
+  const post = { ownerId: "credentials:1" };
+
+  it("allows the owner of the post", () => {
+    expect(canEditPost(sessionOf("credentials:1"), post)).toBe(true);
+  });
+
+  it("denies the admin for a post of someone else", () => {
+    expect(canEditPost(sessionOf(ADMIN_ID), post)).toBe(false);
+  });
+
+  it("allows the admin for his own post", () => {
+    expect(canEditPost(sessionOf(ADMIN_ID), { ownerId: ADMIN_ID })).toBe(true);
+  });
+
+  it("denies another user", () => {
+    expect(canEditPost(sessionOf("credentials:2"), post)).toBe(false);
+  });
+
+  it("denies without a session or without ownerId", () => {
+    expect(canEditPost(null, post)).toBe(false);
+    expect(canEditPost({ user: { name: "Old session" } }, post)).toBe(false);
+  });
+
+  it("denies when the post is missing or has no ownerId", () => {
+    expect(canEditPost(sessionOf("credentials:1"), null)).toBe(false);
+    expect(canEditPost(sessionOf("credentials:1"), {})).toBe(false);
+  });
+});
+
 describe("canApprovePosts", () => {
   it("allows the admin", () => {
     expect(canApprovePosts(sessionOf(ADMIN_ID), ADMIN_ID)).toBe(true);
@@ -98,5 +130,17 @@ describe("isApprovedOnCreate", () => {
   it("is false for a post of anyone else", () => {
     expect(isApprovedOnCreate(sessionOf("credentials:1"), ADMIN_ID)).toBe(false);
     expect(isApprovedOnCreate(sessionOf(ADMIN_ID), undefined)).toBe(false);
+  });
+});
+
+describe("isApprovedOnUpdate", () => {
+  it("keeps an edited post of the admin published", () => {
+    expect(isApprovedOnUpdate(sessionOf(ADMIN_ID), ADMIN_ID)).toBe(true);
+  });
+
+  it("sends an edited post of anyone else back to approval", () => {
+    expect(isApprovedOnUpdate(sessionOf("credentials:1"), ADMIN_ID)).toBe(false);
+    expect(isApprovedOnUpdate(sessionOf("google:2"), ADMIN_ID)).toBe(false);
+    expect(isApprovedOnUpdate(sessionOf(ADMIN_ID), undefined)).toBe(false);
   });
 });

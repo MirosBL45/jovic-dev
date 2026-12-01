@@ -2,13 +2,9 @@
 
 // react/next stuff
 import Image from "next/image";
-import { useContext } from "react";
 
 // data
 import { aboutDataText } from "@/utils/allData/about";
-
-// context
-import { ThemeContext } from "@/context/ThemeContext";
 
 // style
 import styles from "./about.module.css";
@@ -23,8 +19,6 @@ import squareLight from "public/homePage/about/square light Miroslav Jovic Front
 import MiroslavImage from "public/homePage/about/Miroslav Jovic Frontend Developer.webp";
 
 function AboutText() {
-  const { mode } = useContext(ThemeContext);
-
   return (
     <div className={styles.aboutTextMainWithLine}>
       <section className={styles.textMe}>
@@ -34,17 +28,34 @@ function AboutText() {
               <div className={styles.justText}>
                 <h3>{item.title}</h3> <p>{item.text}</p>
               </div>
+              {/* both versions are rendered and CSS shows the one for the current theme */}
               <Image
-                className={styles.square}
-                src={mode === "light" ? squareDark : squareLight}
+                className={`${styles.square} ${styles.forLightTheme}`}
+                src={squareDark}
                 alt="square Miroslav Jovic Frontend Developer"
                 title="square Miroslav Jovic Frontend Developer"
                 width={32}
                 height={32}
               />
               <Image
-                className={styles.line}
-                src={mode === "light" ? lineDark : lineLight}
+                className={`${styles.square} ${styles.forDarkTheme}`}
+                src={squareLight}
+                alt="square Miroslav Jovic Frontend Developer"
+                title="square Miroslav Jovic Frontend Developer"
+                width={32}
+                height={32}
+              />
+              <Image
+                className={`${styles.line} ${styles.forLightTheme}`}
+                src={lineDark}
+                alt="line Miroslav Jovic Frontend Developer"
+                title="line Miroslav Jovic Frontend Developer"
+                width={0}
+                height={0}
+              />
+              <Image
+                className={`${styles.line} ${styles.forDarkTheme}`}
+                src={lineLight}
                 alt="line Miroslav Jovic Frontend Developer"
                 title="line Miroslav Jovic Frontend Developer"
                 width={0}
@@ -68,15 +79,7 @@ function AboutText() {
           />
         </div>
       </section>
-      <hr
-        className={styles.horizontalLine}
-        style={{
-          border: "none",
-          borderBottom: `1px solid ${
-            mode === "light" ? "rgba(1, 0, 10, 0.35)" : "rgba(255, 255, 255, 0.24)"
-          }`,
-        }}
-      />
+      <hr className={styles.horizontalLine} />
     </div>
   );
 }

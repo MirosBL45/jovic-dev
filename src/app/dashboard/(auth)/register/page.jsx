@@ -2,7 +2,7 @@
 import RegisterClient from "./RegisterClient";
 
 export const metadata = {
-  title: "Register for using Dashboard",
+  title: "Register",
   robots: { index: false, follow: false },
 };
 
