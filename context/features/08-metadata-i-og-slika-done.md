@@ -2,7 +2,7 @@
 
 ## Pregled
 
-Faza 4, fajl 2/4. Sređuje metadata: `metadataBase`, prava OG slika 1200×630 umesto favicon-a, ikonice po Next konvencijama, title template, kraći i jedinstveni description-i, statičko generisanje portfolio kategorija, `sitemap.xml` i `robots.txt`. `keywords` i `alt` tekstovi sa imenom ostaju.
+Faza 4, fajl 2/6. Sređuje metadata: `metadataBase`, prava OG slika 1200×630 umesto favicon-a, ikonice po Next konvencijama, title template, kraći i jedinstveni description-i, statičko generisanje portfolio kategorija, `sitemap.xml` i `robots.txt`. `keywords` i `alt` tekstovi sa imenom ostaju.
 
 ## Zahtevi
 

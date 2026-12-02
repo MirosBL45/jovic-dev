@@ -2,7 +2,7 @@
 
 ## Pregled
 
-Faza 4, fajl 1/4. Popravlja najveći nalaz iz audita: `ThemeProvider` vraća `null` dok ne pročita temu, pa server šalje prazan `<body>` na svim stranicama, a sadržaj se pojavljuje tek posle JavaScript-a. Tema prelazi na `next-themes`: sadržaj se renderuje na serveru, tema se postavlja pre prvog prikaza (bez bljeska), a sajt prati temu OS-a dok posetilac ne klikne toggle. Izgled u oba moda ostaje isti.
+Faza 4, fajl 1/6. Popravlja najveći nalaz iz audita: `ThemeProvider` vraća `null` dok ne pročita temu, pa server šalje prazan `<body>` na svim stranicama, a sadržaj se pojavljuje tek posle JavaScript-a. Tema prelazi na `next-themes`: sadržaj se renderuje na serveru, tema se postavlja pre prvog prikaza (bez bljeska), a sajt prati temu OS-a dok posetilac ne klikne toggle. Izgled u oba moda ostaje isti.
 
 ## Zahtevi
 

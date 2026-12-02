@@ -2,7 +2,7 @@
 
 ## Pregled
 
-Faza 4, fajl 3/4. Google Fonts se sada učitavaju preko dva `@import url(...)` reda na vrhu `globals.css`, što blokira prvi prikaz, a Poppins se povlači u 18 varijanti. Prelazak na `next/font/google`: fontovi se serviraju sa sajta, samo težine koje se koriste, bez promene izgleda.
+Faza 4, fajl 3/6. Google Fonts se sada učitavaju preko dva `@import url(...)` reda na vrhu `globals.css`, što blokira prvi prikaz, a Poppins se povlači u 18 varijanti. Prelazak na `next/font/google`: fontovi se serviraju sa sajta, samo težine koje se koriste, bez promene izgleda.
 
 ## Zahtevi
 
