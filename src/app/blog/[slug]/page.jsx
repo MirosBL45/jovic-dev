@@ -1,26 +1,27 @@
 // react/next stuff
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 
 // components
-import { BASE_API_URL } from "@/utils/constants";
 import SlugCard from "./SlugCard";
 import ScrollButton from "@/components/UIComponents/ScrollButton/ScrollButton";
 import { pageMetadata, shortenDescription } from "@/utils/pageMetadata";
+import { getPublicPost } from "@/utils/postsData";
 
 // style
 import styles from "./page.module.css";
 
 // function for catching data
 async function getData(slug) {
-  const res = await fetch(`${BASE_API_URL}/api/posts/${slug}`, {
-    cache: "no-store",
-  });
+  // read on every request, so an edit or a deleted post shows at once, without a new deploy
+  await connection();
+  const post = await getPublicPost(slug);
 
-  if (!res.ok) {
+  if (!post) {
     return notFound();
   }
 
-  return res.json();
+  return post;
 }
 
 // Dynamic metadata
@@ -37,11 +38,6 @@ export async function generateMetadata({ params }) {
 }
 
 async function BlogPost({ params }) {
-  // check for url
-  if (!BASE_API_URL) {
-    return <p>conection failed</p>;
-  }
-
   const { slug } = await params;
   const data = await getData(slug);
 

@@ -14,13 +14,9 @@ import {
   getOwnerId,
   isApprovedOnCreate,
 } from "@/utils/postPermissions";
-import {
-  PENDING_POSTS_FILTER,
-  PUBLIC_POSTS_FILTER,
-  ownPostsFilter,
-  readListKind,
-} from "@/utils/postApproval";
+import { readListKind } from "@/utils/postApproval";
 import { pickPostFields, validatePost } from "@/utils/postValidation";
+import { getOwnPosts, getPendingPosts, getPublicPosts } from "@/utils/postsData";
 import { escapeRegex, makeUniqueSlug, normalizeSlug } from "@/utils/slug";
 
 const SLUG_ATTEMPTS = 3;
@@ -29,7 +25,7 @@ export const GET = async (request) => {
   // to get posts from user which is logged in
   const url = new URL(request.url);
   const listKind = readListKind(url.searchParams);
-  let filter = PUBLIC_POSTS_FILTER;
+  let readPosts = getPublicPosts;
 
   if (listKind !== "public") {
     const session = await getServerSession(authOptions);
@@ -39,15 +35,13 @@ export const GET = async (request) => {
     if (listKind === "pending" && !canApprovePosts(session, process.env.ADMIN_ID)) {
       return NextResponse.json({ error: MESSAGES.ADMIN_ONLY }, { status: 403 });
     }
-    filter = listKind === "pending" ? PENDING_POSTS_FILTER : ownPostsFilter(getOwnerId(session));
+    readPosts = listKind === "pending" ? getPendingPosts : () => getOwnPosts(getOwnerId(session));
   }
 
   //fetch
   try {
-    await connectToDB();
-
     // ownerId is never sent to the browser
-    const posts = await Post.find(filter).select("-ownerId");
+    const posts = await readPosts();
 
     return new NextResponse(JSON.stringify(posts), { status: 200 });
   } catch (error) {
