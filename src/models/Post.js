@@ -62,7 +62,5 @@ const postSchema = new Schema(
   { timestamps: true }
 );
 
-// enables additional modifications to the database's schema
-mongoose.models = {};
 // it makes Post collection in jovicData (name of DB)
-export default mongoose.model("Post", postSchema);
+export default mongoose.models.Post || mongoose.model("Post", postSchema);

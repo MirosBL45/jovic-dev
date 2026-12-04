@@ -1,20 +1,17 @@
+// react/next stuff
+import { connection } from "next/server";
+
 // components
 import BlogsCard from "@/components/UIComponents/Cards/BlogsCard";
-import { BASE_API_URL } from "@/utils/constants";
 import ScrollButton from "@/components/UIComponents/ScrollButton/ScrollButton";
 import { pageMetadata } from "@/utils/pageMetadata";
+import { getPublicPosts } from "@/utils/postsData";
 
 // function for catching data
 async function getData() {
-  const res = await fetch(`${BASE_API_URL}/api/posts`, {
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    throw new Error("Failed to fetch data");
-  }
-
-  return res.json();
+  // read on every request, so a new or approved post shows at once, without a new deploy
+  await connection();
+  return getPublicPosts();
 }
 
 // Static metadata
@@ -26,11 +23,6 @@ export const metadata = pageMetadata({
 });
 
 async function Blog() {
-  // check for url
-  if (!BASE_API_URL) {
-    return <p style={{ marginTop: "150px", fontSize: "45px" }}>conection failed</p>;
-  }
-
   const data = await getData();
 
   return (

@@ -65,6 +65,20 @@ function Navbar() {
     }
   }
 
+  function handleNavLinkClick(e, url) {
+    setIsNavShowing(false);
+
+    if (pathname === "/" && url.startsWith("/#")) {
+      const id = url.slice(2);
+      const el = document.getElementById(id);
+      if (el) {
+        e.preventDefault();
+        el.scrollIntoView({ behavior: "smooth" });
+        window.history.replaceState(null, "", url);
+      }
+    }
+  }
+
   return (
     <nav className={coloredNav ? styles.navbarColored : styles.navbar}>
       <div className={styles.nav_container}>
@@ -101,7 +115,7 @@ function Navbar() {
                 <Link
                   title={`Miroslav Jovic Frontend Developer - ${link.title}`}
                   href={link.url}
-                  onClick={() => setIsNavShowing(false)}
+                  onClick={(e) => handleNavLinkClick(e, link.url)}
                 >
                   {link.title}
                 </Link>
@@ -118,7 +132,7 @@ function Navbar() {
                 isNavShowing && styles.open
               }`}
               href={links[links.length - 1].url}
-              onClick={() => setIsNavShowing(false)}
+              onClick={(e) => handleNavLinkClick(e, links[links.length - 1].url)}
             >
               {links[links.length - 1].title}
             </Link>
@@ -152,7 +166,7 @@ function Navbar() {
             title="Contact Miroslav Jovic Frontend Developer"
             className={`${styles.link} ${styles.justContactButton} ${isNavShowing && styles.open}`}
             href={links[links.length - 1].url}
-            onClick={() => setIsNavShowing(false)}
+            onClick={(e) => handleNavLinkClick(e, links[links.length - 1].url)}
           >
             {links[links.length - 1].title}
           </Link>

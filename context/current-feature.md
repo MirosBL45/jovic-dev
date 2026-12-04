@@ -1,4 +1,4 @@
-# Current Feature: 09 — Fontovi preko next/font
+# Current Feature: 10 — Podaci i performanse bloga
 
 ## Status
 
@@ -10,34 +10,46 @@ Completed
 
 <!-- Goals & requirements -->
 
-- `next/font/google` u root layout-u: **Lexend** (varijabilni font; naslovi h1–h3) i **Poppins** (tekst), sa `display: 'swap'`
-- Subsets `latin` i `latin-ext` (tekst sadrži ć, č, š, ž, đ, npr. „Jović")
-- Poppins samo u težinama koje se stvarno koriste (300, 400, 500, 700), bez italic-a
-- Fontovi preko CSS varijabli (`--font-lexend`, `--font-poppins`) na `<html>`; `font-family` u `globals.css` koristi te varijable uz postojeće fallback-ove
-- Oba `@import url(...)` reda na vrhu `globals.css` se uklanjaju
-- `.module.scss` koji direktno navode „Poppins" prelaze na varijablu, a `.module.css` se regeneriše sa `npm run sass:file`
-- Izgled teksta ostaje isti; ako se primeti razlika (npr. težina koja fali) → stati i pitati
-- Network tab: nema zahteva ka `fonts.googleapis.com` ni `fonts.gstatic.com`; fontovi stižu sa `/_next/static/media/`
-- `npm run lint`, `npm run test`, `npm run build`, `npm run sass:check` prolaze
+- **Funkcije za podatke** u `src/utils/` (npr. `postsData.js`), zajedničke za API rute i server stranice: lista odobrenih, jedan post po slug-u, moji postovi, postovi na čekanju. API rute postaju tanki omotači oko njih
+- **Server stranice bez HTTP-a**: `src/app/blog/page.jsx` i `src/app/blog/[slug]/page.jsx` pozivaju te funkcije direktno; dashboard (client) i dalje ide preko API-ja
+- Ako `BASE_API_URL` / `NEXT_PUBLIC_NAME_OF_LINK` posle toga nigde ne treba → pitati vlasnika pre uklanjanja (i iz `.env.example`, uz podsetnik za Vercel)
+- **Lista bloga — samo potrebna polja**: `_id`, `title`, `slug`, `image`, `description1`, `createdAt`; bez `content1/2`, `headline1/2`, `description2` i `imagesecond`
+- **Mongo konekcija**: `src/utils/db.js` kešira konekciju u globalnoj promenljivoj, da se na serverless-u ne otvara nova pri svakom pozivu
+- **Modeli**: `mongoose.models.Post || mongoose.model(...)` umesto `mongoose.models = {}` — uz te linije stoje komentari, pa pitati vlasnika pre izmene
+- Blog lista, post, dashboard (moji, na čekanju), pravljenje, izmena, odobravanje i brisanje rade kao pre
+- Vitest za nove funkcije sa logikom
+- Veličina HTML-a za `/blog` pre i posle upisana u History
+- `npm run lint`, `npm run test`, `npm run build`, `npm run sass:check`, `npm run check:ssr` prolaze
 
 ## Notes
 
 <!-- Any extra notes -->
 
-- Stanje koda (01.12.2026.): `globals.css` red 1 učitava Lexend `wght@100..900`, red 3 Poppins u 18 varijanti (100–900, normal i italic), oba sa `display=swap`
-- `font-family: "Poppins", sans-serif` u `globals.css` na `html, body` (red 99) i na `input, textarea, button` (red 148); `font-family: "Lexend", sans-serif` sa `font-weight: 500` na `h1, h2, h3` (red 107)
-- „Poppins" direktno navode četiri `.module.scss` (i njihovi `.module.css`): `src/app/contact/page.module.scss`, `MiniHeadline/miniHeadline.module.scss`, `homePage/about/about.module.scss`, `homePage/technologies/technologies.module.scss`. „Lexend" nijedan `.module.scss` ne navodi
-- Grep težina (01.12.2026.): u `.module.scss` 300, 400, 500 i `bold`; u `globals.css` 500. `h4` (dashboard `OwnPosts` i `PendingPostCard`) nema svoju težinu, pa koristi podrazumevani `bold` (700) u Poppins-u. Nigde nema `font-style: italic`, `<em>`, `<i>`, `<strong>` ni `<b>` → italic nije potreban
-- Lexend se svuda koristi sa 500, ali je varijabilni font, pa se učitava ceo (bez `weight`)
-- `body` ima `font-optical-sizing: auto` i `font-style: normal` — ostaju
-- Root `layout.js` ima komentare `// components`, `// styles` i `// Static metadata` — ostaju; `className` sa varijablama ide na `<html>`
-- Fontovi u `assets/fonts/` (Lexend Medium i Poppins Regular, TTF sa OFL licencama) služe samo OG slici iz 08 (`src/app/opengraph-image.js`), jer `ImageResponse` ne čita CSS; ovaj feature ih ne dira
-- Pre implementacije pročitati aktuelnu Next 16 dokumentaciju za fontove u `node_modules/next/dist/docs/` (https://nextjs.org/docs/app/getting-started/fonts)
-- Iz 01: lokalni build sa `$env:NEXT_PUBLIC_NAME_OF_LINK = 'https://jovic-dev.vercel.app'; npm run build` (do feature-a 10)
-- Testiranje: vizuelno poređenje početne, portfolija i bloga pre i posle, u oba moda; slova ć, č, š, ž, đ izgledaju kao ostatak teksta
-- Implementacija (01.12.2026.): root `layout.js` učitava `Lexend` (bez `weight`, varijabilni 100–900) i `Poppins` (`300`, `400`, `500`, `700`, samo `normal`), oba sa `latin` + `latin-ext`, `display: "swap"` i varijablama `--font-lexend` / `--font-poppins` na `<html>`. `globals.css` i četiri `.module.scss` koriste `var(--font-…), sans-serif`; `.module.css` regenerisani, diff je samo `font-family` i završni red
-- Provera build-a (01.12.2026.): u HTML-u i CSS-u nema `fonts.googleapis.com` ni `fonts.gstatic.com`; `@font-face` postoji za Lexend 100–900 i Poppins 300/400/500/700; HTML preload-uje 10 woff2 fajlova (latin + latin-ext za Lexend i za četiri težine Poppins-a), ukupno ~127 KB. `latin-ext` bi se i inače preuzimao, jer „Jović" ima ć (U+0107)
-- Podsetnik iz 08: kad vlasnik posle ovog feature-a pusti `develop` u `master` i prođe deploy, proverava link sajta u OG alatu (npr. LinkedIn Post Inspector) i prijavljuje `https://miroslavjovic.com/sitemap.xml` u Google Search Console, uz vođenje klik po klik. Ako se `master` ne pušta posle ovog feature-a, podsetnik prelazi u feature 10
+- Pre početka proći kroz audit iz History-ja (04.11.2026.) i proveriti šta je već rešeno u ranijim feature-ima; ništa van liste iz Goals bez pitanja
+- Slike postova ostaju base64 u bazi (odluka vlasnika); izbor polja samo smanjuje koliko se vuče za listu
+- Podsetnik iz 08 je urađen 01.12.2026., posle feature-a 09: LinkedIn Post Inspector prikazuje ispravnu sliku, naslov i opis, a `sitemap.xml` je u Google Search Console prihvaćen (Success, 25 stranica)
+- Stanje koda (04.12.2026.): `blog/page.jsx` i `blog/[slug]/page.jsx` imaju `getData` sa `fetch(\`${BASE_API_URL}/api/posts…\`, { cache: "no-store" })` i proveru `if (!BASE_API_URL)` sa komentarom `// check for url` i tekstom „conection failed". `getData` u `[slug]` se poziva dvaput, iz `generateMetadata` i iz stranice, a uz njega stoji komentar `// function for catching data`
+- `GET /api/posts` (javna lista, `?mine=1`, `?pending=1`) vuče cele dokumente sa `.select("-ownerId")`, bez `.lean()`; `GET /api/posts/[slug]` koristi `publicPostFilter(slug)` i isto `-ownerId`. Filteri su već izdvojeni u `postApproval.js` (`PUBLIC_POSTS_FILTER`, `PENDING_POSTS_FILTER`, `ownPostsFilter`, `publicPostFilter`), a `sitemap.js` već čita bazu direktno, samo `slug` i `updatedAt`
+- `BlogsCard` koristi `_id` (key), `slug`, `image`, `title`, `createdAt`, `description1` i obrće redosled sa `.slice().reverse()`
+- `BASE_API_URL` (iz `constants.js`, = `NEXT_PUBLIC_NAME_OF_LINK`) posle izmene ostaje samo u `DashboardClient.jsx` kao provera `if (!BASE_API_URL)` uz komentar `// check for url`; svi `fetch` pozivi u dashboard-u već idu na relativne adrese (`/api/...`)
+- `db.js`: `mongoose.connect(process.env.MONGO_URL)` pri svakom pozivu, bez keša. `Post.js` i `User.js` imaju `mongoose.models = {};` uz komentare `// enables additional modifications to the database's schema` i `// it makes … collection in jovicData (name of DB)`. Mongoose je 6.13.12, Next 16.4.6
+- Odluka vlasnika (04.12.2026.): `/blog` i `/blog/[slug]` obavezno ostaju dinamični, svaki zahtev čita bazu, a novi ili odobren post se vidi odmah, bez novog deploy-a. Bez `fetch`-a sa `no-store` Next bi ih pri build-u napravio kao statične, pa se pre upita u bazu poziva `await connection()` iz `next/server` (Next 16 docs, `04-functions/connection.md`; `cacheComponents` nije uključen). Proverava se u izlazu build-a (`ƒ` = dynamic) i ručno: nov post se vidi odmah
+- Jedan post se čita jednom po zahtevu: `generateMetadata` i stranica su dve funkcije i obe zovu `getData`. Sada Next sam spaja dva ista `fetch` poziva u jedan (request memoization), pa ide jedan zahtev ka API-ju. Direktan upit u bazu Next ne spaja, pa se funkcija za jedan post omotava u React `cache` (Next 16 docs, `generate-metadata.md`: „React `cache` can be used if `fetch` is unavailable") — jedno čitanje baze po zahtevu, deljeno između metadata i stranice
+- Mongoose dokumenti (`ObjectId`, `Date`) ne smeju u klijentsku komponentu — proveriti da li su `BlogsCard` i `SlugCard` serverske i koristiti `.lean()` uz serijalizaciju gde treba
+- Iz 01: do kraja ovog feature-a lokalni build ide sa `$env:NEXT_PUBLIC_NAME_OF_LINK = 'https://jovic-dev.vercel.app'; npm run build`; posle njega build ne bi trebalo da traži tu varijablu (proveriti)
+- Testiranje: veličina HTML-a za `/blog` pre i posle (`curl -s -o /dev/null -w '%{size_download}\n' http://localhost:3000/blog`), na dev bazi; zatim ceo tok bloga i dashboard-a ručno
+- Merenje pre izmene (04.12.2026., `npm run dev`, dev baza, 19 odobrenih postova): `/blog` HTML 6.159.024 B; JSON liste sa `GET /api/posts` 5.827.508 B (`image` 3.034.416, `imagesecond` 2.742.075, `content1` 17.409, `content2` 20.892 karaktera)
+- Odluke vlasnika (04.12.2026.):
+  1. Modeli: komentar `// enables additional modifications to the database's schema` se briše zajedno sa `mongoose.models = {};`; komentar `// it makes … collection in jovicData (name of DB)` ostaje doslovno iznad export-a (Post.js i User.js)
+  2. `BASE_API_URL` se uklanja svuda: tri provere `if (!BASE_API_URL)` sa komentarom `// check for url` (blog lista, blog post, `DashboardClient.jsx`), konstanta iz `constants.js`, red iz `.env.example` i pominjanje u context dokumentaciji. `NEXT_PUBLIC_NAME_OF_LINK` iz `.env.local` i sa Vercel-a vlasnik briše posle merge-a, uz uputstvo klik po klik
+  3. Javni `GET /api/posts` vraća ista polja kao lista bloga (polja za karticu)
+- Implementacija (04.12.2026.): `db.js` pamti promise konekcije u `globalThis.mongooseConnection` i posle neuspeha ga briše, da sledeći poziv pokuša ponovo. `postsData.js`: `getPublicPosts` (`BLOG_LIST_FIELDS`), `getOwnPosts`, `getPendingPosts`, `getPublicPost` (React `cache`), sve sa `.lean()` i `toPlainPost` (`_id` i datumi kao string, isto kao JSON iz API-ja). `GET` u obe API rute zove te funkcije, a komentari `// ownerId is never sent to the browser` i `// a post that is not approved does not exist for the public blog` ostali su na svom mestu iznad poziva. Blog stranice: `getData` (komentar ostaje) radi `await connection()` pa zove funkciju; za nepostojeći post i dalje `notFound()`
+- Provere (04.12.2026.): lint, 158 testova (novi `db.test.js` i `postsData.test.js`), format izmenjenih fajlova, `sass:check`, build bez `NEXT_PUBLIC_NAME_OF_LINK` u shell-u i `check:ssr` prolaze. U build-u su `/blog` i `/blog/[slug]` `ƒ` (Dynamic). Privremeni log je pokazao jedno čitanje baze po zahtevu za post (i za Googlebot), pa je uklonjen
+- Merenje posle (dev, ista baza): `/blog` HTML 6.158.996 B (pre 6.159.024 B), vreme odgovora oko 0,6–0,8 s (pre oko 1,9 s); lista iz baze 3.040.293 B (pre 5.827.508 B). HTML se nije smanjio jer ni ranije nije sadržao `imagesecond` ni sadržaj posta; ušteda je u prenosu iz baze do servera. Production server: `/blog` 6.143.883 B, oko 0,35–0,47 s
+- Nalaz van feature-a: nepostojeći post vraća stranicu za nepostojeću adresu sa `noindex`, ali sa HTTP statusom 200 (Next šalje metadata u delovima, pa je status već poslat). Isto je i na živom sajtu pre ove izmene, pa nije regresija; za odluku vlasnika
+- Odluka vlasnika (04.12.2026.): `db.js` dobija `mongoose.set("strictQuery", true)` da nestane Mongoose DeprecationWarning u dev log-u (postojao je i pre ovog feature-a). To je podrazumevana vrednost u Mongoose 6 (`node_modules/mongoose/lib/index.js`), pa se ponašanje ne menja. Upozorenje se ispisuje samo u `mongoose.connect()` kad opcija nije postavljena; provereno u novom Node procesu (bez reda 1 upozorenje, sa redom 0)
+- Ručni test vlasnika (04.12.2026., dev baza): post test korisnika, odobravanje sa admin naloga i izmena posta rade kako treba
+- Testovi iz Git Bash-a padaju sa „Cannot read properties of undefined (reading 'config')" i za stare testove; iz PowerShell-a (putanja `D:\`) svih 16 fajlova prolazi. Uzrok je okruženje, ne kod
 
 ## History
 
@@ -122,3 +134,13 @@ Sajt sada ima mapu sajta sa svim javnim stranicama i odobrenim postovima, sa dat
 Fontovi se više ne preuzimaju sa Google-a pri svakoj poseti, što je bio jedan od nalaza audita, jer je to učitavanje blokiralo prvi prikaz stranice. Sada se pri build-u ugrađuju u sam sajt i stižu sa iste adrese kao i ostatak sajta. Browser ih dobija odmah na početku učitavanja stranice, a tekst se do tada prikazuje rezervnim fontom podešenim tako da se raspored ne pomera. Za tekst se umesto 18 varijanti učitavaju samo četiri težine koje sajt zaista koristi, bez kosih slova. Font naslova je jedan fajl koji pokriva sve težine. Oba fonta imaju i slova sa kvačicama, pa ime vlasnika izgleda kao ostatak teksta. Svi stilovi koji su direktno navodili ime fonta sada koriste zajedničku vrednost, a izgled sajta je ostao isti.
 
 Fontovi za sliku za deljenje linka nisu dirani. U izgrađenom sajtu nema nijednog zahteva ka Google-u. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze.
+
+Istog dana su metadata, slika za deljenje i fontovi pušteni u produkciju. Provera živog sajta potvrdila je naslove, opise, zvanične adrese, sliku za deljenje u punoj veličini, fajl za pretraživače i mapu sajta sa 25 adresa, kao i da nema zahteva ka Google-u za fontove. Vlasnik je u alatu za pregled linkova na LinkedIn-u video ispravnu sliku, naslov i opis, a mapu sajta je prijavio u Google Search Console, gde je prihvaćena sa svih 25 stranica. Na umanjenoj slici u LinkedIn-u adresa sajta na dnu se slabo vidi.
+
+### Friday, 04.12.2026. | 15:46 — Podaci i performanse bloga
+
+Stranice bloga sada čitaju postove direktno iz baze, umesto da server zove sopstveni API preko adrese sajta. Čitanje postova je izdvojeno na jedno mesto koje koriste i stranice i API, a API je posle toga samo tanak sloj oko njega. Provere prijave i prava ostale su u API-ju, kao i pre. Po odluci vlasnika, obe stranice bloga i dalje se prave pri svakoj poseti, pa se nov, izmenjen ili odobren post vidi odmah, bez novog deploy-a. Post se pri jednoj poseti čita iz baze jednom, iako ga koriste i naslov taba i sama stranica; to je provereno privremenim zapisom u log-u.
+
+Lista bloga iz baze uzima samo ono što kartica prikazuje, bez druge slike i bez sadržaja posta, a po odluci vlasnika isto vraća i javni API. Na dev bazi sa 19 postova podaci liste su pali sa oko 5,8 MB na oko 3,0 MB, a odgovor stranice bloga sa oko 1,9 na oko 0,7 sekundi. HTML stranice bloga je ostao gotovo iste veličine, 6.159.024 B pre i 6.158.996 B posle, jer druga slika i sadržaj posta ni ranije nisu bili u njemu; ušteda je u prenosu od baze do servera. Konekcija na bazu se sada otvara jednom i koristi ponovo, a posle neuspeha sledeći pokušaj kreće iznova. Modeli se više ne prave iznova pri svakom učitavanju. Po odluci vlasnika uklonjeni su jedan komentar uz modele, koji više nije bio tačan, i upozorenje paketa za bazu u log-u, bez promene ponašanja.
+
+Adresa sajta za pozive ka sopstvenom API-ju više nije potrebna, pa su po odluci vlasnika uklonjeni ta podešavanja, tri provere koje su zavisile od njih i njihovi komentari. Build sada prolazi i bez te vrednosti. Vlasnik je uklanja iz lokalnog podešavanja i sa Vercel-a posle spajanja u glavnu granu. Uočeno je da nepostojeći post prikazuje stranicu za nepostojeću adresu, ali sa statusom kao da stranica postoji; tako je i na živom sajtu od ranije, pa je zapisano za odluku vlasnika. Nove funkcije i konekcija su pokrivene testovima. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze, a vlasnik je ručno proverio post test korisnika, odobravanje i izmenu posta na dev bazi.

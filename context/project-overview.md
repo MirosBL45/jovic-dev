@@ -172,7 +172,7 @@ Sav sadržaj sajta osim blog postova živi u `src/utils/allData/` (portfolio, te
 | `NEXTAUTH_URL` | server | lokalno `http://localhost:3000` |
 | `NEXTAUTH_SECRET` | server | |
 | `ADMIN_ID` | server | od 02: `ownerId` vlasnika (`google:...`) |
-| `NEXT_PUBLIC_NAME_OF_LINK` | public | base URL za fetch ka sopstvenom API-ju (do feature-a 10) |
+| ~~`NEXT_PUBLIC_NAME_OF_LINK`~~ | — | uklonjena u feature-u 10: blog stranice čitaju bazu direktno, a dashboard zove `/api/...` relativno |
 | `NEXT_PUBLIC_SERVICE_KEY`, `NEXT_PUBLIC_TEMPLATE_KEY`, `NEXT_PUBLIC_MAIN_PUBLIC_KEY` | public | EmailJS service, template i public key — javni po dizajnu EmailJS browser SDK-a |
 
 `.env.example` sa praznim vrednostima i komentarima; `.env*` u `.gitignore` (od 00). Tačna imena potvrđuje vlasnik u feature-u 00.
@@ -192,6 +192,6 @@ Sav sadržaj sajta osim blog postova živi u `src/utils/allData/` (portfolio, te
 | 1 — Hitno | 02, 03 | zaštita API-ja i vlasništvo; patch verzije |
 | 2 — Upgrade | 04 | Next 16 i React 19 |
 | 3 — Blog | 05, 06 | odobravanje; izmena posta |
-| 4 — Sajt | 07, 08, 09, 10 | tema i SSR; metadata i OG slika; fontovi; performanse i sitnice |
+| 4 — Sajt | 07, 08, 09, 10, 11, 12 | tema i SSR; metadata i OG slika; fontovi; performanse bloga, sitnice, slike |
 
 Redosled je obavezan (feature-i se naslanjaju jedni na druge). Sav kod od feature-a 05 piše se za Next 16. Zbirna provera celog plana je u feature-u 10.

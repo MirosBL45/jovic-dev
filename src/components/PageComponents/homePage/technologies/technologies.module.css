@@ -19,6 +19,7 @@
   flex-direction: column;
   gap: 40px;
   align-items: center;
+  scroll-margin-top: 80px;
 }
 
 .gridSection {

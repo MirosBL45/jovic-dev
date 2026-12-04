@@ -1,8 +1,7 @@
 "use client";
 
 // react/next stuff
-import Link from "next/link";
-import { useState } from "react";
+import { useState, useRef } from "react";
 
 // data
 import { technologiesText, technologiesTextBig } from "@/utils/allData/technologies";
@@ -15,11 +14,23 @@ import styles from "./technologies.module.css";
 
 function Technologies() {
   const [isBig, setIsBig] = useState(false);
+  const sectionRef = useRef(null);
 
   const technologies = isBig ? technologiesTextBig : technologiesText;
 
+  const handleToggle = () => {
+    if (isBig) {
+      setIsBig(false);
+      requestAnimationFrame(() => {
+        sectionRef.current?.scrollIntoView({ behavior: "smooth" });
+      });
+    } else {
+      setIsBig(true);
+    }
+  };
+
   return (
-    <div id="technologies" className={styles.allTechnologies}>
+    <div id="technologies" ref={sectionRef} className={styles.allTechnologies}>
       <section className={styles.gridSection}>
         {technologies.map((tech) => (
           <div key={tech.id} className={styles.technology}>
@@ -32,27 +43,9 @@ function Technologies() {
           </div>
         ))}
       </section>
-      {!isBig && (
-        <p
-          onClick={() => {
-            setIsBig((prev) => !prev);
-          }}
-          className="flat"
-        >
-          Show {isBig ? "less" : "more"} technologies I use
-        </p>
-      )}
-      {isBig && (
-        <Link
-          className="flat"
-          href={"/#technologies"}
-          onClick={() => {
-            setIsBig((prev) => !prev);
-          }}
-        >
-          Show {isBig ? "less" : "more"} technologies I use
-        </Link>
-      )}
+      <p onClick={handleToggle} className="flat">
+        {isBig ? "Show fewer technologies" : "Show more technologies"}
+      </p>
     </div>
   );
 }

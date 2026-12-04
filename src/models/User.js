@@ -22,7 +22,5 @@ const userSchema = new Schema(
   { timestamps: true }
 );
 
-// enables additional modifications to the database's schema
-mongoose.models = {};
 // it makes User collection in jovicData (name of DB)
-export default mongoose.model("User", userSchema);
+export default mongoose.models.User || mongoose.model("User", userSchema);
