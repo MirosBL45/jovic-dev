@@ -14,18 +14,17 @@ import {
   getOwnerId,
   isApprovedOnUpdate,
 } from "@/utils/postPermissions";
-import { isApprovalBody, publicPostFilter } from "@/utils/postApproval";
+import { isApprovalBody } from "@/utils/postApproval";
 import { pickPostUpdateFields, validatePostUpdate } from "@/utils/postValidation";
+import { getPublicPost } from "@/utils/postsData";
 
 export const GET = async (request, { params }) => {
   const { slug } = await params;
 
   //fetch
   try {
-    await connectToDB();
-
     // a post that is not approved does not exist for the public blog
-    const post = await Post.findOne(publicPostFilter(slug)).select("-ownerId");
+    const post = await getPublicPost(slug);
     if (!post) {
       return NextResponse.json({ error: MESSAGES.POST_NOT_FOUND }, { status: 404 });
     }

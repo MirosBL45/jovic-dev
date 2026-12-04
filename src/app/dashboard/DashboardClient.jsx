@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 // components
-import { BASE_API_URL } from "@/utils/constants";
 import Popup from "@/components/UIComponents/PopUp/PopUp";
 import DeletePopUp from "@/components/UIComponents/PopUp/DeletePopUp";
 import ScrollButton from "@/components/UIComponents/ScrollButton/ScrollButton";
@@ -57,11 +56,6 @@ function DashboardClient() {
       router?.push("/dashboard/login");
     }
   }, [session.status, router]);
-
-  // check for url
-  if (!BASE_API_URL) {
-    return <p style={{ marginTop: "150px", fontSize: "45px" }}>conection failed</p>;
-  }
 
   if (session.status === "loading") {
     return <p style={{ marginTop: "150px", fontSize: "25px" }}>Loading User...</p>;
