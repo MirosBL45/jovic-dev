@@ -72,7 +72,7 @@ function LoginClient({ errorMessage }) {
           />
         </ClickButton>
       </form>
-      {errorMessage}
+      {errorMessage && <p className={styles.error}>{errorMessage}</p>}
       <section className={styles.withRegister}>
         <ClickButton
           onClick={handleClick}

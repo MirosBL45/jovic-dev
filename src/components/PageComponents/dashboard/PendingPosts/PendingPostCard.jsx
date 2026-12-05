@@ -5,7 +5,7 @@ import { useState } from "react";
 
 // components
 import ClickButton from "@/components/CustomInputs/Buttons/ClickButton";
-import SlugCard from "@/app/blog/[slug]/SlugCard";
+import SlugCard from "@/components/UIComponents/Cards/SlugCard";
 import { formatDate } from "@/utils/GeneralFunctions";
 import { isEditedPost } from "@/utils/postApproval";
 

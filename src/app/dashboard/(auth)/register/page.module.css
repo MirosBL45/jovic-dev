@@ -35,6 +35,13 @@
   color: var(--background);
 }
 
+.error {
+  color: var(--error-color);
+  font-weight: 700;
+  font-size: var(--ms-font);
+  text-align: center;
+}
+
 /* MEDIA QUERIES (small screens) */
 @media screen and (max-width: 600px) {
   .input {

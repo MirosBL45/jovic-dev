@@ -5,7 +5,7 @@ import Image from "next/image";
 import { formatDate } from "@/utils/GeneralFunctions";
 
 // style
-import styles from "./page.module.css";
+import styles from "./SlugCard.module.css";
 
 export default function SlugCard({ data }) {
   // function for break text into parts
