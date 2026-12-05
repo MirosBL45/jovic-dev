@@ -54,9 +54,7 @@ export default function Image() {
           Miroslav Jović
         </div>
         <div style={{ fontSize: 52, color: LOGO_BLUE, marginTop: 12 }}>Frontend Developer</div>
-        <div style={{ fontSize: 30, color: TEXT, opacity: 0.6, marginTop: 40 }}>
-          miroslavjovic.com
-        </div>
+        <div style={{ fontSize: 38, color: TEXT, marginTop: 40 }}>miroslavjovic.com</div>
       </div>
     </div>,
     {

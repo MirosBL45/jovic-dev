@@ -1,4 +1,4 @@
-# Current Feature: 10 — Podaci i performanse bloga
+# Current Feature: 11 — Komponente, stilovi i sitnice
 
 ## Status
 
@@ -10,46 +10,40 @@ Completed
 
 <!-- Goals & requirements -->
 
-- **Funkcije za podatke** u `src/utils/` (npr. `postsData.js`), zajedničke za API rute i server stranice: lista odobrenih, jedan post po slug-u, moji postovi, postovi na čekanju. API rute postaju tanki omotači oko njih
-- **Server stranice bez HTTP-a**: `src/app/blog/page.jsx` i `src/app/blog/[slug]/page.jsx` pozivaju te funkcije direktno; dashboard (client) i dalje ide preko API-ja
-- Ako `BASE_API_URL` / `NEXT_PUBLIC_NAME_OF_LINK` posle toga nigde ne treba → pitati vlasnika pre uklanjanja (i iz `.env.example`, uz podsetnik za Vercel)
-- **Lista bloga — samo potrebna polja**: `_id`, `title`, `slug`, `image`, `description1`, `createdAt`; bez `content1/2`, `headline1/2`, `description2` i `imagesecond`
-- **Mongo konekcija**: `src/utils/db.js` kešira konekciju u globalnoj promenljivoj, da se na serverless-u ne otvara nova pri svakom pozivu
-- **Modeli**: `mongoose.models.Post || mongoose.model(...)` umesto `mongoose.models = {}` — uz te linije stoje komentari, pa pitati vlasnika pre izmene
-- Blog lista, post, dashboard (moji, na čekanju), pravljenje, izmena, odobravanje i brisanje rade kao pre
+- **`className` bez `undefined` i `false`**: `ImageCard` (`additionalClass` kad nije prosleđen) i Navbar (`&&` uslovi unutar template string-a) — spajanje klasa bez praznih vrednosti
+- **Navbar logout**: `router.asPath` (ne postoji u App Router-u) → `pathname` koji komponenta već ima
+- **Poruke ispod formi za login i registraciju**: bold, crvene, malo veći font — nova CSS varijabla za crvenu u `globals.css` (`:root` i `.dark`), `<p>` sa klasom i stil u oba `page.module.scss` (+ regenerisan `.css`). Tačne boje i veličinu fonta vlasnik potvrđuje pre upisa
+- **`SlugCard` u zajedničke komponente**: iz `src/app/blog/[slug]/` u `src/components/UIComponents/Cards/`, stilovi u novi `SlugCard.module.scss` (+ `.css`); u `blog/[slug]/page.module.scss` ostaje samo `.blogTitle`. Svi komentari idu doslovno uz kod (diff komentara vlasniku pre commit-a), import-i u `blog/[slug]/page.jsx` i `PendingPostCard.jsx` ažurirani, ništa duplirano, izgled isti
+- **`layout.js`**: `<Scroll />` iz `<html>` u `<body>`; import `ThemeProvider` preko `@/` aliasa ako je relativan
+- **`AboutText.jsx` kao server komponenta**: ukloniti `"use client"`; izgled isti, `npm run check:ssr` prolazi (`Line.jsx` ide u 12)
+- **Adresa sajta na OG slici**: bez `opacity` (puna boja `TEXT`), font ~36–40 px; vlasnik potvrđuje na `/opengraph-image` pre commit-a; posle deploy-a ponovo LinkedIn Post Inspector
 - Vitest za nove funkcije sa logikom
-- Veličina HTML-a za `/blog` pre i posle upisana u History
 - `npm run lint`, `npm run test`, `npm run build`, `npm run sass:check`, `npm run check:ssr` prolaze
 
 ## Notes
 
 <!-- Any extra notes -->
 
-- Pre početka proći kroz audit iz History-ja (04.11.2026.) i proveriti šta je već rešeno u ranijim feature-ima; ništa van liste iz Goals bez pitanja
-- Slike postova ostaju base64 u bazi (odluka vlasnika); izbor polja samo smanjuje koliko se vuče za listu
-- Podsetnik iz 08 je urađen 01.12.2026., posle feature-a 09: LinkedIn Post Inspector prikazuje ispravnu sliku, naslov i opis, a `sitemap.xml` je u Google Search Console prihvaćen (Success, 25 stranica)
-- Stanje koda (04.12.2026.): `blog/page.jsx` i `blog/[slug]/page.jsx` imaju `getData` sa `fetch(\`${BASE_API_URL}/api/posts…\`, { cache: "no-store" })` i proveru `if (!BASE_API_URL)` sa komentarom `// check for url` i tekstom „conection failed". `getData` u `[slug]` se poziva dvaput, iz `generateMetadata` i iz stranice, a uz njega stoji komentar `// function for catching data`
-- `GET /api/posts` (javna lista, `?mine=1`, `?pending=1`) vuče cele dokumente sa `.select("-ownerId")`, bez `.lean()`; `GET /api/posts/[slug]` koristi `publicPostFilter(slug)` i isto `-ownerId`. Filteri su već izdvojeni u `postApproval.js` (`PUBLIC_POSTS_FILTER`, `PENDING_POSTS_FILTER`, `ownPostsFilter`, `publicPostFilter`), a `sitemap.js` već čita bazu direktno, samo `slug` i `updatedAt`
-- `BlogsCard` koristi `_id` (key), `slug`, `image`, `title`, `createdAt`, `description1` i obrće redosled sa `.slice().reverse()`
-- `BASE_API_URL` (iz `constants.js`, = `NEXT_PUBLIC_NAME_OF_LINK`) posle izmene ostaje samo u `DashboardClient.jsx` kao provera `if (!BASE_API_URL)` uz komentar `// check for url`; svi `fetch` pozivi u dashboard-u već idu na relativne adrese (`/api/...`)
-- `db.js`: `mongoose.connect(process.env.MONGO_URL)` pri svakom pozivu, bez keša. `Post.js` i `User.js` imaju `mongoose.models = {};` uz komentare `// enables additional modifications to the database's schema` i `// it makes … collection in jovicData (name of DB)`. Mongoose je 6.13.12, Next 16.4.6
-- Odluka vlasnika (04.12.2026.): `/blog` i `/blog/[slug]` obavezno ostaju dinamični, svaki zahtev čita bazu, a novi ili odobren post se vidi odmah, bez novog deploy-a. Bez `fetch`-a sa `no-store` Next bi ih pri build-u napravio kao statične, pa se pre upita u bazu poziva `await connection()` iz `next/server` (Next 16 docs, `04-functions/connection.md`; `cacheComponents` nije uključen). Proverava se u izlazu build-a (`ƒ` = dynamic) i ručno: nov post se vidi odmah
-- Jedan post se čita jednom po zahtevu: `generateMetadata` i stranica su dve funkcije i obe zovu `getData`. Sada Next sam spaja dva ista `fetch` poziva u jedan (request memoization), pa ide jedan zahtev ka API-ju. Direktan upit u bazu Next ne spaja, pa se funkcija za jedan post omotava u React `cache` (Next 16 docs, `generate-metadata.md`: „React `cache` can be used if `fetch` is unavailable") — jedno čitanje baze po zahtevu, deljeno između metadata i stranice
-- Mongoose dokumenti (`ObjectId`, `Date`) ne smeju u klijentsku komponentu — proveriti da li su `BlogsCard` i `SlugCard` serverske i koristiti `.lean()` uz serijalizaciju gde treba
-- Iz 01: do kraja ovog feature-a lokalni build ide sa `$env:NEXT_PUBLIC_NAME_OF_LINK = 'https://jovic-dev.vercel.app'; npm run build`; posle njega build ne bi trebalo da traži tu varijablu (proveriti)
-- Testiranje: veličina HTML-a za `/blog` pre i posle (`curl -s -o /dev/null -w '%{size_download}\n' http://localhost:3000/blog`), na dev bazi; zatim ceo tok bloga i dashboard-a ručno
-- Merenje pre izmene (04.12.2026., `npm run dev`, dev baza, 19 odobrenih postova): `/blog` HTML 6.159.024 B; JSON liste sa `GET /api/posts` 5.827.508 B (`image` 3.034.416, `imagesecond` 2.742.075, `content1` 17.409, `content2` 20.892 karaktera)
-- Odluke vlasnika (04.12.2026.):
-  1. Modeli: komentar `// enables additional modifications to the database's schema` se briše zajedno sa `mongoose.models = {};`; komentar `// it makes … collection in jovicData (name of DB)` ostaje doslovno iznad export-a (Post.js i User.js)
-  2. `BASE_API_URL` se uklanja svuda: tri provere `if (!BASE_API_URL)` sa komentarom `// check for url` (blog lista, blog post, `DashboardClient.jsx`), konstanta iz `constants.js`, red iz `.env.example` i pominjanje u context dokumentaciji. `NEXT_PUBLIC_NAME_OF_LINK` iz `.env.local` i sa Vercel-a vlasnik briše posle merge-a, uz uputstvo klik po klik
-  3. Javni `GET /api/posts` vraća ista polja kao lista bloga (polja za karticu)
-- Implementacija (04.12.2026.): `db.js` pamti promise konekcije u `globalThis.mongooseConnection` i posle neuspeha ga briše, da sledeći poziv pokuša ponovo. `postsData.js`: `getPublicPosts` (`BLOG_LIST_FIELDS`), `getOwnPosts`, `getPendingPosts`, `getPublicPost` (React `cache`), sve sa `.lean()` i `toPlainPost` (`_id` i datumi kao string, isto kao JSON iz API-ja). `GET` u obe API rute zove te funkcije, a komentari `// ownerId is never sent to the browser` i `// a post that is not approved does not exist for the public blog` ostali su na svom mestu iznad poziva. Blog stranice: `getData` (komentar ostaje) radi `await connection()` pa zove funkciju; za nepostojeći post i dalje `notFound()`
-- Provere (04.12.2026.): lint, 158 testova (novi `db.test.js` i `postsData.test.js`), format izmenjenih fajlova, `sass:check`, build bez `NEXT_PUBLIC_NAME_OF_LINK` u shell-u i `check:ssr` prolaze. U build-u su `/blog` i `/blog/[slug]` `ƒ` (Dynamic). Privremeni log je pokazao jedno čitanje baze po zahtevu za post (i za Googlebot), pa je uklonjen
-- Merenje posle (dev, ista baza): `/blog` HTML 6.158.996 B (pre 6.159.024 B), vreme odgovora oko 0,6–0,8 s (pre oko 1,9 s); lista iz baze 3.040.293 B (pre 5.827.508 B). HTML se nije smanjio jer ni ranije nije sadržao `imagesecond` ni sadržaj posta; ušteda je u prenosu iz baze do servera. Production server: `/blog` 6.143.883 B, oko 0,35–0,47 s
-- Nalaz van feature-a: nepostojeći post vraća stranicu za nepostojeću adresu sa `noindex`, ali sa HTTP statusom 200 (Next šalje metadata u delovima, pa je status već poslat). Isto je i na živom sajtu pre ove izmene, pa nije regresija; za odluku vlasnika
-- Odluka vlasnika (04.12.2026.): `db.js` dobija `mongoose.set("strictQuery", true)` da nestane Mongoose DeprecationWarning u dev log-u (postojao je i pre ovog feature-a). To je podrazumevana vrednost u Mongoose 6 (`node_modules/mongoose/lib/index.js`), pa se ponašanje ne menja. Upozorenje se ispisuje samo u `mongoose.connect()` kad opcija nije postavljena; provereno u novom Node procesu (bez reda 1 upozorenje, sa redom 0)
-- Ručni test vlasnika (04.12.2026., dev baza): post test korisnika, odobravanje sa admin naloga i izmena posta rade kako treba
-- Testovi iz Git Bash-a padaju sa „Cannot read properties of undefined (reading 'config')" i za stare testove; iz PowerShell-a (putanja `D:\`) svih 16 fajlova prolazi. Uzrok je okruženje, ne kod
+- Faza 4, fajl 5/6. Pre početka proći kroz audit iz History-ja (04.11.2026.) i proveriti šta je već rešeno u ranijim feature-ima; ništa van liste iz Goals bez pitanja
+- Stranice već imaju svoj `<main>`, pa se `<main>` ne dodaje u layout
+- Stanje koda (05.12.2026.):
+  1. `ImageCard.jsx`: `className={\`${styles.imageContainer} ${additionalClass}\`}`; `additionalClass` prosleđuje samo `PortfolioCard`, a `BlogsCard` i `ProjectsCard` ne, pa tu klasa dobija `undefined`
+  2. `Navbar.jsx`: `${isNavShowing && styles.open}` i slični uslovi unutar template string-a na više mesta daju `false` u klasi kad je meni zatvoren. U `handleLogout` je `router.asPath !== "/"` (red 63), a iznad stoje komentari `// Set the redirect to false…` i `// If the session is present…`; menja se samo izraz, komentari ostaju. `router` i dalje treba za `router.push("/")`
+  3. `layout.js`: `<Scroll />` je direktno u `<html>`, pre `<body>`. `ThemeProvider` se uvozi iz paketa `next-themes`, a ne relativno, pa za alias nema šta da se menja
+  4. `LoginClient.jsx` (`{errorMessage}`, red 75) i `RegisterClient.jsx` (`{error}`, red 94) su goli tekst; u `globals.css` još nema varijable za crvenu
+  5. `SlugCard.jsx` uvozi `./page.module.css` i koristi `.top`, `.info`, `.desc`, `.author`, `.username`, `.imageContainer`, `.content`. Klasa `.username` ne postoji u SCSS-u (React tada ne ispisuje `class`). U `blog/[slug]/page.module.scss` sve posle `.blogTitle` (redovi 16–106, uključujući tri media query bloka na dnu) pripada `SlugCard`-u; `.blogTitle` ima svoje ugnežđene media query-je i ostaje. Komentari koji idu sa kodom: u JSX-u `// react/next stuff`, `// components`, `// style`, `// function for break text into parts`, `// Add 1 for the space`, `// If we exceed the limit…`, `// Reset the counter`; u SCSS-u `// Get rid of extra 4px height on parent element of image`, `// image must have width: 100% and some height` i tri `/* MEDIA QUERIES … */`
+  6. `AboutText.jsx` ima `"use client"` bez hook-ova i handler-a; uvozi ga samo `About.jsx`, koji nema `"use client"`. Zakomentarisani import-i i props-i u njemu ostaju
+  7. `opengraph-image.js` red 57: `fontSize: 30, color: TEXT, opacity: 0.6, marginTop: 40`
+- Odluke vlasnika (05.12.2026.): `--error-color` je `#b42318` u `:root` (kontrast 5,9:1 na `#f4f0ff`) i `#f97066` u `.dark` (7,5:1 na `#02000f`); poruka je `font-weight: 700`, `font-size: var(--ms-font)` (18 px), `text-align: center`
+- Implementacija (05.12.2026.):
+  1. Nova funkcija `joinClasses` u `src/utils/classNames.js` (+ test) preskače `undefined`, `null`, `false` i `""`; koriste je `ImageCard` i svih šest uslovnih klasa u Navbar-u. Logout poredi `pathname !== "/"`, komentari su ostali
+  2. Poruka se iscrtava samo kad postoji (`{errorMessage && <p className={styles.error}>…}`), pa bez greške u formi nema praznog `<p>` ni dodatnog razmaka
+  3. `SlugCard.jsx` je premešten sa `git mv`, menja se samo import stila (`./SlugCard.module.css`). Stari `page.module.scss`/`.css` je tačno zbir novog `page.module.*` i `SlugCard.module.*` (provereno poređenjem bez razmaka). Svih 14 komentara (JSX i SCSS) isto je pre i posle
+  4. `<Scroll />` je prvi u `<body>`, pre `ThemeProvider`-a. `AboutText` je bez `"use client"`
+  5. OG adresa: `fontSize: 38, color: TEXT, marginTop: 40`, bez `opacity` — čeka potvrdu vlasnika na `/opengraph-image`
+- Provere (05.12.2026.): lint, 162 testa, format izmenjenih fajlova, `sass:check`, build i `check:ssr` prolaze. Ni u jednom od 11 statičnih HTML fajlova ni na production serveru (`/blog`, `/blog/<slug>`, `/dashboard/login?error=…`, `/dashboard/register`) nema `class` sa `undefined` ili `false`. Na stranici posta su `SlugCard` klase i `.blogTitle`; `grep` ne nalazi `blog/[slug]/SlugCard`. Login i register forme se na serveru prikazuju tek posle provere sesije („Loading User..."), pa se poruka proverava u browser-u
+- Regenerisani `login`/`register` `page.module.css` dobili su i novi red na kraju fajla (sass CLI), bez druge razlike
+- Vlasnik je posle ručne provere pokrenuo `/feature complete` (05.12.2026.), čime su prihvaćeni OG adresa od 38 px i izgled poruka, posta i admin pregleda. Posle deploy-a ponovo proveriti link u LinkedIn Post Inspector-u
 
 ## History
 
@@ -146,3 +140,11 @@ Lista bloga iz baze uzima samo ono što kartica prikazuje, bez druge slike i bez
 Adresa sajta za pozive ka sopstvenom API-ju više nije potrebna, pa su po odluci vlasnika uklonjeni ta podešavanja, tri provere koje su zavisile od njih i njihovi komentari. Build sada prolazi i bez te vrednosti. Vlasnik je uklanja iz lokalnog podešavanja i sa Vercel-a posle spajanja u glavnu granu. Uočeno je da nepostojeći post prikazuje stranicu za nepostojeću adresu, ali sa statusom kao da stranica postoji; tako je i na živom sajtu od ranije, pa je zapisano za odluku vlasnika. Nove funkcije i konekcija su pokrivene testovima. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze, a vlasnik je ručno proverio post test korisnika, odobravanje i izmenu posta na dev bazi.
 
 Istog dana su podaci i performanse bloga pušteni u produkciju. Provera živog sajta potvrdila je da blog, post i mapa sajta rade, da javni API vraća samo polja kartice i da lista na čekanju bez prijave odbija zahtev. Vlasnik je zatim uklonio adresu za pozive ka sopstvenom API-ju sa Vercel-a i iz lokalnog podešavanja.
+
+### Saturday, 05.12.2026. | 12:28 — Komponente, stilovi i sitnice
+
+Sređene su sitnice iz audita i odluke vlasnika iz ranijih feature-a. Klase elemenata više ne dobijaju reči „undefined" i „false" kada neka klasa nije prosleđena ili uslov nije ispunjen, za šta je uvedena mala funkcija za spajanje klasa, pokrivena testovima. To je provereno u celom izgrađenom HTML-u i na stranicama koje se prave pri svakoj poseti. Odjava je ispravljena tako da proverava stvarnu adresu stranice, jer se ranije oslanjala na vrednost koja u novom načinu rutiranja ne postoji.
+
+Poruke o grešci ispod formi za prijavu i registraciju sada su crvene, podebljane i malo veće, sa posebnom nijansom crvene za svetlu i tamnu temu, koju je vlasnik izabrao i koja je dobro čitljiva na obe pozadine. Poruka se prikazuje samo kad greška postoji, pa se raspored forme bez greške nije promenio. Komponenta za prikaz posta, koju koriste i blog i admin pregled postova na čekanju, premeštena je među zajedničke komponente zajedno sa svojim stilovima. Stilovi su podeljeni tako da ništa nije izgubljeno ni duplirano, a svi komentari su ostali doslovno uz svoj kod. Komponenta za skrolovanje je premeštena na ispravno mesto u strukturi stranice, a tekstualni deo sekcije o meni sada se u potpunosti pravi na serveru.
+
+Na slici za deljenje linka adresa sajta je sada u punoj boji i veća, da bi se videla i na umanjenoj slici u LinkedIn-u. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze. Posle puštanja u produkciju vlasnik ponovo proverava link u alatu za pregled linkova na LinkedIn-u.

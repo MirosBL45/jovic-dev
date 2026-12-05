@@ -9,6 +9,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 // data
 import { linksHomePage, linksOtherPages } from "@/utils/allData/links";
+import { joinClasses } from "@/utils/classNames";
 
 // components
 import DarkModeToggle from "@/components/UIComponents/DarkModeToggle/DarkModeToggle";
@@ -60,7 +61,7 @@ function Navbar() {
     signOut({ redirect: false, callbackUrl: "/" });
 
     // If the session is present and the user is on the active session page, manually redirect the user to the home page
-    if (session && router.asPath !== "/") {
+    if (session && pathname !== "/") {
       router.push("/");
     }
   }
@@ -107,9 +108,11 @@ function Navbar() {
           {links.slice(0, -1).map((link, index) => (
             <div
               key={link.id}
-              className={`${styles.link} ${
-                pathname === link.url && styles.activeLink
-              } ${isNavShowing && styles.open}`}
+              className={joinClasses(
+                styles.link,
+                pathname === link.url && styles.activeLink,
+                isNavShowing && styles.open
+              )}
             >
               {index !== links.length - 1 && (
                 <Link
@@ -128,9 +131,11 @@ function Navbar() {
             {/* just contact link */}
             <Link
               title="Contact Miroslav Jovic Frontend Developer"
-              className={`${styles.link} ${styles.justContactButton} ${
+              className={joinClasses(
+                styles.link,
+                styles.justContactButton,
                 isNavShowing && styles.open
-              }`}
+              )}
               href={links[links.length - 1].url}
               onClick={(e) => handleNavLinkClick(e, links[links.length - 1].url)}
             >
@@ -138,14 +143,14 @@ function Navbar() {
             </Link>
             <div
               // div for animation in mobile view
-              className={`${styles.forDarkModeToggle} ${isNavShowing && styles.open}`}
+              className={joinClasses(styles.forDarkModeToggle, isNavShowing && styles.open)}
             >
               <DarkModeToggle setIsNavShowing={setIsNavShowing} />
             </div>
             {/* show Logout button when user is logged in */}
             {session.status === "authenticated" && (
               <button
-                className={`${styles.logout} ${isNavShowing && styles.open}`}
+                className={joinClasses(styles.logout, isNavShowing && styles.open)}
                 onClick={() => {
                   handleLogout();
                   setIsNavShowing(false);
@@ -164,7 +169,11 @@ function Navbar() {
           {/* just contact link */}
           <Link
             title="Contact Miroslav Jovic Frontend Developer"
-            className={`${styles.link} ${styles.justContactButton} ${isNavShowing && styles.open}`}
+            className={joinClasses(
+              styles.link,
+              styles.justContactButton,
+              isNavShowing && styles.open
+            )}
             href={links[links.length - 1].url}
             onClick={(e) => handleNavLinkClick(e, links[links.length - 1].url)}
           >
@@ -172,14 +181,14 @@ function Navbar() {
           </Link>
           <div
             // div for animation in mobile view
-            className={`${styles.forDarkModeToggle} ${isNavShowing && styles.open}`}
+            className={joinClasses(styles.forDarkModeToggle, isNavShowing && styles.open)}
           >
             <DarkModeToggle setIsNavShowing={setIsNavShowing} />
           </div>
           {/* show Logout button when user is logged in */}
           {session.status === "authenticated" && (
             <button
-              className={`${styles.logout} ${isNavShowing && styles.open}`}
+              className={joinClasses(styles.logout, isNavShowing && styles.open)}
               onClick={handleLogout}
               title="Logout"
             >

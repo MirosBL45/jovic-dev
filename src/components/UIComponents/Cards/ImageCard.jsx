@@ -1,12 +1,15 @@
 // react/next stuff
 import Image from "next/image";
 
+// utils
+import { joinClasses } from "@/utils/classNames";
+
 // style
 import styles from "./cards.module.css";
 
 function ImageCard({ src, alt, additionalClass }) {
   return (
-    <div className={`${styles.imageContainer} ${additionalClass}`}>
+    <div className={joinClasses(styles.imageContainer, additionalClass)}>
       <Image
         // width={0}
         // height={0}

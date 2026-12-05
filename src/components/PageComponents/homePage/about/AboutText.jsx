@@ -1,5 +1,3 @@
-"use client";
-
 // react/next stuff
 import Image from "next/image";
 
