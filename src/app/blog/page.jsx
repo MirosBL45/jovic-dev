@@ -3,7 +3,7 @@ import { connection } from "next/server";
 
 // components
 import BlogsCard from "@/components/UIComponents/Cards/BlogsCard";
-import ScrollButton from "@/components/UIComponents/ScrollButton/ScrollButton";
+// import ScrollButton from "@/components/UIComponents/ScrollButton/ScrollButton";
 import { pageMetadata } from "@/utils/pageMetadata";
 import { getPublicPosts } from "@/utils/postsData";
 

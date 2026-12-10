@@ -1,11 +1,9 @@
-"use client";
-
 // react/next stuff
 import Image from "next/image";
 
 // images
-import lineDark from "public/homePage/about/line dark Miroslav Jovic Frontend Developer.png";
-import lineLight from "public/homePage/about/line light Miroslav Jovic Frontend Developer.png";
+import lineDark from "public/homePage/about/line-dark-Miroslav-Jovic-Frontend-Developer.png";
+import lineLight from "public/homePage/about/line-light-Miroslav-Jovic-Frontend-Developer.png";
 
 // style
 import styles from "./technologies.module.css";

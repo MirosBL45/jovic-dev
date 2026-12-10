@@ -2,7 +2,7 @@
 import { notFound } from "next/navigation";
 import ProjectsCard from "@/components/UIComponents/Cards/ProjectsCard";
 import JustLinks from "./JustLinks";
-import ScrollButton from "@/components/UIComponents/ScrollButton/ScrollButton";
+// import ScrollButton from "@/components/UIComponents/ScrollButton/ScrollButton";
 
 // data
 import { itemsPortfolio } from "@/utils/allData/mainPortfolio";

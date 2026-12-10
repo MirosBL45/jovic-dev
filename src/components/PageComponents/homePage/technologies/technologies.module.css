@@ -85,6 +85,10 @@
   opacity: 80%;
 }
 
+.collapsed .extra {
+  display: none;
+}
+
 /* MEDIA QUERIES (small screens) */
 @media screen and (max-width: 680px) {
   .gridSection {

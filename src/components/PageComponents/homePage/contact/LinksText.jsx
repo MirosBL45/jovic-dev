@@ -6,7 +6,7 @@ import Image from "next/image";
 import styles from "./contact.module.css";
 
 // images
-import Miroslav from "public/homePage/Miroslav Jovic Frontend Developer.png";
+import Miroslav from "public/homePage/Miroslav-Jovic-Frontend-Developer.png";
 
 function LinksText() {
   return (
@@ -14,6 +14,7 @@ function LinksText() {
       <div className={styles.avatar}>
         <Image
           src={Miroslav}
+          placeholder="blur"
           alt="Miroslav Jovic Frontend Developer"
           title="Miroslav Jovic Frontend Developer"
           width={0}

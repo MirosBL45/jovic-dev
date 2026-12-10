@@ -3,7 +3,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 // The small logo is the same mark as the old favicon; the icons are made from it.
-const SOURCE = path.join("public", "smal logo svg Miroslav Jovic Frontend Developer.svg");
+const SOURCE = path.join("public", "small-logo-svg-Miroslav-Jovic-Frontend-Developer.svg");
 const APP_DIR = path.join("src", "app");
 
 const FAVICON_SIZES = [16, 32, 48];
