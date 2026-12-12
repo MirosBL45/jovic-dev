@@ -30,7 +30,7 @@ Programer će u folderu `context/features` povremeno menjati nazive fajlova tako
 | React | 18, posle feature-a 04 React 19 |
 | Jezik | JavaScript (ostaje JavaScript, bez TypeScript-a) |
 | Stilovi | CSS Modules; izvor je `.module.scss`, a `.module.css` pored njega se kompajlira (poglavlje 5) |
-| Baza | MongoDB Atlas, besplatan M0 cluster (512 MB), Mongoose 6 |
+| Baza | MongoDB Atlas, besplatan M0 cluster (512 MB), Mongoose 6, posle feature-a 13 Mongoose 9 |
 | Auth | next-auth v4: Google i Credentials (email + lozinka, bcryptjs) |
 | Client fetch | SWR (dashboard) |
 | Email | EmailJS iz browser-a (`@emailjs/browser`): kontakt forma i obaveštenja o postovima na čekanju |

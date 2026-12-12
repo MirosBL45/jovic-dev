@@ -31,14 +31,18 @@ import {
   SiConvertio,
   SiZod,
   SiReacthookform,
+  SiNeon,
+  SiPrisma,
+  SiPostgresql,
 } from "react-icons/si";
-import { RiVuejsFill, RiFirebaseFill } from "react-icons/ri";
+import { RiVuejsFill, RiFirebaseFill, RiSupabaseLine } from "react-icons/ri";
 import { FaSass } from "react-icons/fa";
 import {
   TbBrandFramerMotion,
   TbBrandAuth0,
   TbBrandAdobePhotoshop,
   TbBrandAdobePremiere,
+  TbBrandDocker,
 } from "react-icons/tb";
 
 export const technologiesText = [
@@ -68,9 +72,9 @@ export const technologiesText = [
   },
   {
     id: 5,
-    title: "MongoDB",
-    text: "Using MongoDB for scalable databases on the backend",
-    icon: <SiMongodb />,
+    title: "Neon",
+    text: "Using Neon Postgres for scalable backends",
+    icon: <SiNeon />,
   },
   {
     id: 6,
@@ -119,9 +123,9 @@ export const technologiesTextBig = [
   },
   {
     id: 5,
-    title: "MongoDB",
-    text: "Using MongoDB for scalable databases on the backend",
-    icon: <SiMongodb />,
+    title: "Neon",
+    text: "Using Neon Postgres for scalable backends",
+    icon: <SiNeon />,
   },
   {
     id: 6,
@@ -226,6 +230,12 @@ export const technologiesTextBig = [
     icon: <RiVuejsFill />,
   },
   {
+    id: 204,
+    title: "MongoDB",
+    text: "I use MongoDB to build scalable and flexible NoSQL databases, from data modeling to secure backend integration",
+    icon: <SiMongodb />,
+  },
+  {
     id: 18,
     title: "Firebase",
     text: "Utilizing Firebase for scalable backend services, real-time database, and easy authentication integration",
@@ -242,6 +252,30 @@ export const technologiesTextBig = [
     title: "Hygraph (GraphQL)",
     text: "Implementing GraphQL with Hygraph for efficient data fetching and manipulation in modern web applications",
     icon: <SiGraphql />,
+  },
+  {
+    id: 205,
+    title: "Supabase",
+    text: "I use Supabase as an open-source backend with a Postgres database, authentication, storage and real-time features",
+    icon: <RiSupabaseLine />,
+  },
+  {
+    id: 206,
+    title: "Prisma",
+    text: "I use Prisma ORM to model data and write type-safe database queries, with migrations that keep schemas in sync",
+    icon: <SiPrisma />,
+  },
+  {
+    id: 207,
+    title: "PostgreSQL",
+    text: "Designing relational databases and writing efficient SQL queries with PostgreSQL for reliable data storage",
+    icon: <SiPostgresql />,
+  },
+  {
+    id: 208,
+    title: "Docker",
+    text: "I use Docker to containerize applications, ensuring consistent development and deployment across environments",
+    icon: <TbBrandDocker />,
   },
   {
     id: 20,

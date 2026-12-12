@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// the default of Mongoose 6, set explicitly so it does not warn about the change in Mongoose 7
+// keeps the behavior of Mongoose 6 (the default is false since Mongoose 7): fields that are not in the schema are removed from query filters
 mongoose.set("strictQuery", true);
 
 // One connection per server instance: on serverless and in dev reloads the module runs again,
