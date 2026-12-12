@@ -1,4 +1,4 @@
-# Current Feature: 12 — Slike, pregled koda i kraj plana
+# Current Feature: 13 — Mongoose major verzija i tehnologije
 
 ## Status
 
@@ -10,50 +10,51 @@ Completed
 
 <!-- Goals & requirements -->
 
-- **Imena slika u `public` bez razmaka**: u `public` i svim podfolderima razmak u imenu fajla → crtica (npr. `public/homePage/about/Miroslav Jovic Frontend Developer.webp` → `public/homePage/about/Miroslav-Jovic-Frontend-Developer.webp`), pa sve putanje u kodu ažurirane; nijedna slika ne vraća 404
-- **Placeholder za `Image` dok se slika ne učita**: lagan blur ili sličan efekat umesto praznog prostora, posebno za slike blog postova iz baze i slike na portfolio stranicama; bez opterećenja stranice. Pristup za slike iz baze vlasnik bira pre izmene
-- **Pregled zakomentarisanog koda**: za svako mesto putanja i kratak opis, a vlasnik odlučuje šta se briše. Ništa se ne briše; informativni komentari tipa `// react/next stuff`, `// components` se preskaču; za nesigurne pitati
-- **`Line.jsx` kao server komponenta**: ukloniti `"use client"`; pošto ga uvozi klijentski `Technologies.jsx`, potrebno je izdvojiti klijentski deo `Technologies`-a ili `Line` proslediti kao `children`/prop iz serverskog roditelja. Radi se zajedno sa delom `Technologies` za SEO; pristup vlasnik potvrđuje pre izmene. Izgled isti, `npm run check:ssr` prolazi
-- **Podsetnik na kraju** za `Technologies.jsx` i `technologies.js`: (1) vlasnik dodaje nove tehnologije uz dogovor u chat-u, (2) da li bar deo `Technologies` može da bude serverski zbog SEO-a
-- **Zbirna provera plana (DoD)**: API bez izmena podataka bez sesije i provere vlasnika/admina; Next 16 i `npm audit --omit=dev` bez Critical/High za `next`; odobravanje i izmena rade i regruter prolazi ceo krug bez vlasnika; server šalje HTML sa sadržajem, tema bez bljeska prati OS; metadata, OG slika, ikonice i fontovi sređeni; testovi, lint i build zeleni
-- Vitest za nove funkcije sa logikom
-- `npm run lint`, `npm run test`, `npm run build`, `npm run sass:check`, `npm run check:ssr` prolaze; `find public -name "* *"` ne ispisuje ništa
+- **Podsetnik za tehnologije (na početku feature-a)**: podsetiti vlasnika da doda još tehnologija na početnu. Vlasnik ih piše u chat-u ili ih sam dodaje u `src/utils/allData/technologies.js`. Nova tehnologija ide u `technologiesTextBig`; u obe liste (na istom mestu) samo ako treba da bude vidljiva pre „Show more". Ikonice su iz `react-icons` — pre dodavanja proveriti da ikonica postoji u instaliranoj verziji
+- **Mongoose na aktuelnu major verziju**: `mongoose` 6.13.14 → najnovija 9.x (10.12.2026. to je 9.13.4, sa `mongodb` ~7.9 i `node >= 20.19.0`; Vercel je na Node 24). Cilj: `npm audit --omit=dev` više ne prijavljuje GHSA-qmhq-mh7j-xr7c (Critical, `mongodb >=3.3.3 <7.8.0`)
+  - Pre izmene pročitati zvanične vodiče za prelazak na Mongoose 7, 8 i 9 i za MongoDB Node.js driver 5, 6 i 7 (Context7 / mongoosejs.com), pa vlasniku navesti šta pogađa projekat; ako nešto menja ponašanje → pitati
+  - Proveriti sva mesta sa Mongoose-om: `src/utils/db.js` (`strictQuery`, `connect`, keš konekcije), `src/models/Post.js` i `User.js`, `src/utils/postsData.js`, `src/app/sitemap.js`, `src/app/api/posts/route.js`, `src/app/api/posts/[slug]/route.js` (`findOne`, `findOneAndUpdate`, `updateOne`, `deleteOne`, `select`, `lean`), `src/app/api/auth/register/route.js` (`save`, greška 11000), `src/utils/authOptions.js` i skripte u `scripts/` (`lib/db-connection.mjs`, `backup-db.mjs`, `restore-db.mjs`, `db-info.mjs`, migracije)
+  - Komentar u `src/utils/db.js` o `strictQuery` („the default of Mongoose 6 … Mongoose 7") posle prelaska možda više nije tačan → pitati vlasnika pre izmene
+  - Bez `npm audit fix --force`; tačna verzija u `package.json`
+- Vitest za nove funkcije sa logikom; postojeći testovi za `db.js` i `postsData.js` prolaze
+- `npm run lint`, `npm run test`, `npm run build`, `npm run sass:check`, `npm run check:ssr` prolaze
 
 ## Notes
 
 <!-- Any extra notes -->
 
-- Faza 4, fajl 6/6 — kraj plana. Pre početka proći kroz audit iz History-ja (04.11.2026.) i proveriti šta je već rešeno; ništa van liste iz Goals bez pitanja
-- Slike postova ostaju base64 u bazi (odluka vlasnika). Ako se blur za slike iz baze pravi na serveru, ide kroz funkcije za podatke iz 10; `SlugCard` je posle 11 u `src/components/UIComponents/Cards/`
-- Stanje koda (10.12.2026.):
-  1. U `public` je 58 fajlova, od toga 53 sa razmakom. Bez razmaka su `Miroslav_Jovic_CV.pdf`, `checklist.png`, `email.webp`, `google.svg`, `hero.svg`
-  2. Putanje sa razmakom u kodu: `not-found.js`, `opengraph-image.js` (string putanja do `smal logo svg …`), `AboutText.jsx`, `LinksText.jsx`, `Line.jsx`, `Navbar.jsx`, `homePortfolio.js`, `mainPortfolio.js`, `scripts/generate-icons.mjs` (string putanja). Sve ostalo su static import-i, pa se u browser-u služe sa `/_next/static/media/…`
-  3. Zakomentarisane import-e sa starim putanjama (`AboutText.jsx` redovi 15–16, `homePortfolio.js` red 2) vlasnik je sam obrisao 10.12.2026.
-  4. Fajlovi koje kod ne koristi: `favico logo 96 … .ico`, `logo 96 … .png`, `small logo … .png`, `small logo … 48.png`, `dark Miroslav … .webp`, `light Miroslav … .webp` (i `hero.svg`, bez razmaka). Sve portfolio slike se koriste
-  5. `next/image` koriste: `ImageCard` (portfolio i lista bloga), `SlugCard` (post), `OwnPosts`, `PostImageInput`, `AboutText`, `LinksText`, `Line`, `Navbar`, `not-found.js`, `LoginClient`, `RegisterClient`. Nijedan nema `placeholder`
-  6. Po docs-u Next 16 (`image.md`): za static import `jpg`, `png`, `webp` i `avif` `blurDataURL` se pravi sam, pa je dovoljno `placeholder="blur"`; SVG ga nema. Za dinamičke slike (base64 iz baze) `blurDataURL` mora da se da ručno, ili `placeholder="data:image/…"`
-  7. Slike postova su `data:` URL-ovi unutar HTML-a (stranica bloga ~6,2 MB), pa kašnjenje nije poseban zahtev za sliku nego prenos i dekodiranje velikog HTML-a
-  8. `Technologies.jsx` je `"use client"` (`useState` za „Show more/less", `useRef` za skrol), uvozi ga `src/app/page.js`. `Line.jsx` je `"use client"` bez hook-ova. U izgrađenom `index.html` je prvih 8 tehnologija (iz `technologiesText`); ostale 31 iz `technologiesTextBig` stižu tek posle klika
-- Dokumentacija ne navodi razlog zašto su razmaci „namerni"; ime vlasnika u imenu fajla je namerno (SEO), razmaci nisu. U izgrađenom HTML-u adrese slika imaju razmake (`/_next/static/media/Miroslav Jovic Frontend Developer.<hash>.webp`), koji se šalju kao `%20`
-- Odluke vlasnika (10.12.2026.):
-  1. Razmaci → crtice u svim fajlovima u `public`; `coding-standards.md` i `project-overview.md` poglavlje 5 se usklađuju posle izmene
-  2. `smal logo svg …` → `small-logo-svg-…` (ispravlja se i greška u imenu); ažurirati `project-overview.md` poglavlje 12 i `bitne-stvari.md`
-  3. Preimenuju se i fajlovi koje kod ne koristi; nijedan drugi sajt ni projekat ih ne koristi
-  4. Slike iz baze (lista bloga i post): pozadina sa shimmer-om dok se slika ne pojavi, bez izmene baze. Static slike: Next blur na karticama (portfolio, početna) i na dve slike vlasnika (o meni, kontakt)
-- Implementacija (10.12.2026.):
-  1. 53 fajla preimenovana sa `git mv` (razmak → `-`, `smal` → `small`); putanje u 9 fajlova; `coding-standards.md`, `project-overview.md` (5 i 12) i `bitne-stvari.md` usklađeni. Svih 46 adresa slika iz izgrađenog HTML-a postoji u `.next/static/media`, nijedna nema razmak
-  2. `src/utils/imagePlaceholder.js` (+ test): `getImagePlaceholder(src)` vraća `"blur"` za static import sa `blurDataURL`, a inače `SHIMMER_PLACEHOLDER` (animiran SVG `data:` URL). Shimmer je providna siva, jer `data:` URL ne može da čita CSS varijable; Next ga kao `background-image` u inline stilu skida čim se slika učita, pa ne ostaje ispod providnih PNG-ova. Koriste ga `ImageCard` i `SlugCard`; `AboutText` i `LinksText` imaju `placeholder="blur"`
-  3. Provereno: početna 5 slika sa blur-om (3 kartice + 2 slike vlasnika), portfolio apps/games/websites 17/6/11 (sve osim logoa); na production serveru `/blog` 20 kartica i post 2 slike sa shimmer-om
-  4. Zakomentarisan kod: spisak od 10 stavki dat vlasniku; vlasnik je sam obrisao deo, ostatak ostaje i ne dira se
-  5. `Technologies.jsx` je serverski i šalje svih 39 tehnologija (`technologiesTextBig`); stavke posle `technologiesText.length` (8) dobijaju klasu `.extra`. Novi klijentski `TechnologiesSection.jsx` drži „Show more/less", skrol i `id="technologies"`, a kad je skupljeno dodaje `.collapsed`; pravilo `.collapsed .extra { display: none; }`. `// react/next stuff` je otišao sa import-om hook-ova u `TechnologiesSection.jsx`. `Line.jsx` bez `"use client"`. U `index.html` 8 vidljivih + 31 `.extra`, 84 linije (39×2 + 6 iz sekcije o meni), ikonice se prave na serveru; `technologies.js` nije menjan
-- Provere (10.12.2026.): lint, 167 testova, `sass:check` (31 par), build i `check:ssr` prolaze. Vitest u ovom okruženju pada sa „Cannot read properties of undefined (reading 'config')" kad je cwd `d:\` (malo slovo), jer se `vitest` učita dva puta; iz `D:\` prolazi — okruženje, ne kod
-- DoD (10.12.2026.):
-  1. API: `POST`/`PUT`/`PATCH`/`DELETE` postova i lista na čekanju proveravaju sesiju i prava; živi sajt bez prijave vraća 401 za sva četiri i za `?pending=1`. Registracija je javna po odluci vlasnika
-  2. Next 16.4.6; `npm audit --omit=dev` nema ništa za `next`. Novo od feature-a 04: 2 Critical za `mongoose` 6.13.12 / `mongodb` 4.17.2 — tri advisory-ja za Mongoose zatvara `mongoose@6.13.14` (patch), a SRV advisory za driver (GHSA-qmhq-mh7j-xr7c, `mongodb <7.8.0`) tek prelazak na Mongoose verziju sa driver-om 7.8+ (major). Odluka vlasnika (10.12.2026.): zakrpa sada, major u novom feature-u 13 (`context/features/13-mongoose-major-i-tehnologije.md`, uz podsetnik za nove tehnologije; dodat u tabelu faza u `project-overview.md`, gde je i ispravljeno da je zbirna provera u 12). Posle `mongoose@6.13.14` (tačna verzija): `npm audit --omit=dev` — 2 Critical, oba zbog istog advisory-ja za driver (`mongodb@4.17.2`, `mongoose` se broji samo kao paket koji ga povlači); tri advisory-ja za Mongoose zatvorena. Testovi, lint i build prolaze; na production serveru sa dev bazom `/blog`, post, `/api/posts` i mapa sajta vraćaju 200, bez grešaka u log-u
-  3. Odobravanje, izmena i ceo krug regrutera provereni u 05 i 06 i pušteni u produkciju
-  4. SSR i tema bez bljeska (07), metadata, OG slika, ikonice i fontovi (08, 09, 11) pušteni u produkciju i provereni
-  5. Testovi, lint i build zeleni
-- Vlasnik je posle ručne provere pokrenuo `/feature complete` (10.12.2026.), čime su prihvaćeni shimmer i blur, „Show more/less" i slike bez 404. Nepostojeći post i dalje vraća status 200 (od ranije, za odluku vlasnika)
+- Posle plana (12 je bio poslednji iz plana). Pre početka proći kroz History i proveriti stanje; ništa van liste iz Goals bez pitanja
+- Stanje (12.12.2026.): `package.json` ima `mongoose` 6.13.14 (tačna verzija) i `next` 16.4.6
+- Posle 12: `mongoose@6.13.14` je zatvorio tri advisory-ja za sam Mongoose (GHSA-rxm2-55pg-68q6, GHSA-25v4-hrwm-qj9f, GHSA-5554-xpxf-j3jr). Ostaje samo advisory za driver, koji Mongoose 6 donosi kao `mongodb@4.17.2` (`npm audit --omit=dev`: 2 Critical, oba zbog istog advisory-ja)
+- Atlas M0 cluster: proveriti da li je verzija MongoDB servera podržana novim driver-om (Atlas UI → cluster → verzija)
+- Baza se ovim ne migrira; ako vodič traži izmenu postojećih dokumenata → backup produkcije, proba na dev bazi, pa produkcija uz odobrenje vlasnika
+- Testiranje:
+  1. `npm audit --omit=dev` pre i posle; brojevi u Notes i History
+  2. Ručno lokalno, na dev bazi: blog lista i post, nepostojeći post, mapa sajta, login obe vrste, registracija (i zauzet email/ime), dashboard: pravljenje, izmena, brisanje, odobravanje (admin), lista na čekanju
+  3. Skripte: `npm run db:info`, `npm run db:backup` (dev), `npm run db:restore` bez `--apply` (samo plan)
+- Vitest u ovom okruženju pada sa „Cannot read properties of undefined (reading 'config')" kad je cwd `d:\` (malo slovo); iz `D:\` prolazi — okruženje, ne kod
+- Nepostojeći post i dalje vraća status 200 (od ranije, za odluku vlasnika; nije deo ovog feature-a)
+- Pre izmene (12.12.2026.):
+  1. `npm audit --omit=dev`: 2 Critical (`mongodb` 4.17.2 → GHSA-qmhq-mh7j-xr7c i `mongoose` kao paket koji ga povlači; ranjivo `mongoose` 5.7.6–9.11.4). `npm view mongoose`: 9.13.4, `mongodb ~7.9`, `node >=20.19.0`. Lokalno Node 24.11.1, npm 11.6.2
+  2. MongoDB server na cluster-u (pročitano iz dev baze, `buildInfo`): 8.0.40. Driver 7.6–7.10 je testiran za server 4.4–9.0, Mongoose 9 za 6.x–8.x → podržano. Produkcija je na istom cluster-u
+  3. Pročitani vodiči Mongoose 7, 8, 9 i driver 5, 6, 7 (+ BSON 6/7, tabele kompatibilnosti). Kod ne koristi ništa uklonjeno: nema callback-a, `remove()`, `update()`, `count()`, `rawResult`, `overwrite`, `new`/`returnOriginal`, update pipeline-a, `ObjectId` bez `new`, SSL opcija ni `pre()` hook-ova. `findOneAndUpdate` u `PATCH` proverava samo `null`; filteri nikad nisu `null` (Mongoose 9 tada baca grešku); `updateOne` → `matchedCount`, skripte koriste `modifiedCount`/`deletedCount`/`insertedCount`, koji postoje od driver-a 5
+  4. `strictQuery`: od Mongoose 7 podrazumevano `false`; projekat ga eksplicitno postavlja na `true` (`db.js` i `scripts/lib/db-connection.mjs`), pa se ponašanje ne menja. Komentar u `db.js` pominje upozorenje iz Mongoose 6, kojeg u 9 nema
+  5. `mongoose` je u Next-ovoj ugrađenoj listi `serverExternalPackages` (docs Next 16), pa `next.config.js` ne treba menjati
+  6. EJSON: release notes BSON 6/7 ne navode promenu formata, ali to ne dokazuje da stari backup-i (bson 4) rade → posle upgrade-a `db:restore` bez `--apply` nad postojećim backup-om iz `backups/`
+- Odluke vlasnika (12.12.2026.):
+  1. Tehnologije: Neon na mesto MongoDB-a (id 5, u obe liste, kratak tekst ~2 reda); MongoDB samo u `technologiesTextBig`, odmah pre Firebase-a, dugačak tekst (~4 reda); Supabase, Prisma, PostgreSQL i Docker samo u `technologiesTextBig`, posle Hygraph (GraphQL), dugački tekstovi. Ikonice: `SiNeon`, `RiSupabaseLine`, `SiPrisma`, `SiPostgresql`, `TbBrandDocker` (sve postoje u `react-icons` 5.7.0). Tekstove napisao Claude Code, a vlasnik je posle sam izmenio `technologies.js`; njegova verzija je konačna i ne dira se
+  2. Komentar za `strictQuery` u `db.js` zamenjen: „keeps the behavior of Mongoose 6 (the default is false since Mongoose 7): fields that are not in the schema are removed from query filters"; podešavanje ostaje `true`
+- Implementacija (12.12.2026.):
+  1. `npm install mongoose@9.13.4 --save-exact` → `mongoose` 9.13.4, `mongodb` 7.9.1, `bson` 7.3.4; iz lock-a otišli opcioni `@aws-sdk`/`@smithy` paketi driver-a 4. Kod za bazu nije menjan osim komentara
+  2. `technologies.js`: 44 tehnologije (8 vidljivih + 36 `.extra`), novi id-jevi 204–208
+  3. `README.md`: Node.js 20.19 ili noviji (zahtev Mongoose 9 i driver-a 7); `project-overview.md` poglavlje 3: Mongoose 9
+- Provere (12.12.2026.):
+  1. `npm audit --omit=dev`: **0 vulnerabilities** (pre: 2 Critical). Ceo `npm audit`: 1 Critical (`cross-spawn` 7.0.6) i 1 Low (`minimatch` 11.0.9), oba samo iz `eslint` (dev), postojali i pre ove izmene (lock ih ne dira). Odluka vlasnika: `npm audit fix` (bez `--force`) u ovom feature-u → `cross-spawn` 7.1.2, `minimatch` 11.0.12, samo `package-lock.json`; ceo `npm audit`: **0 vulnerabilities**. Posle toga lint, testovi, Prettier, `sass:check`, build i `check:ssr` ponovo prolaze
+  2. Lint, 167 testova, Prettier, `sass:check` (31 par), build (mapa sajta pri build-u čita bazu) i `check:ssr` prolaze
+  3. Skripte na dev bazi: `db:info` (20 postova, 6 korisnika), `db:backup` (novi backup, isti EJSON format `$oid`/`$date`), `db:restore` bez `--apply` i nad starim backup-om iz 27.11. (bson 4) i nad novim — svi `_id` prepoznati, ništa upisano
+  4. Production server na dev bazi: `/`, `/blog`, post, `/sitemap.xml` (29 adresa), `/api/posts` (20, samo polja kartice), `/api/posts/[slug]` → 200; bez prijave `?pending=1`, `?mine=1`, `POST`, `PUT`, `PATCH`, `DELETE` → 401; log bez upozorenja i grešaka
+  5. Ceo krug kroz API sa privremenim test nalogom: registracija 201, isti nalog ponovo 409 sa porukom, prijava email-om, pravljenje 201 (čeka odobrenje), lista `mine` bez `ownerId`, izmena 200, post nije na javnom blogu, odobravanje kao običan korisnik 403, brisanje 200. Test nalog posle obrisan iz dev baze (opet 6 korisnika)
+  6. Za vlasnika u browser-u: Google login, admin odobravanje i lista na čekanju u dashboard-u, izgled tehnologija i „Show more". Vlasnik je posle provere pokrenuo `/feature complete` (12.12.2026.)
 
 ## History
 
@@ -168,3 +169,11 @@ Dok se slika ne učita, na njenom mestu više nije prazan prostor. Kartice portf
 Vlasnik je dobio spisak zakomentarisanog koda sa kratkim opisom svakog mesta, pa je sam obrisao deo, a ostatak je ostao. Sekcija tehnologija na početnoj sada se pravi na serveru i u stranici šalje svih 39 tehnologija, a ne samo prvih osam, pa ih pretraživači vide sve. U browser-u radi samo dugme za prikaz više ili manje tehnologija, a izgled i ponašanje su isti kao pre.
 
 Zbirna provera celog plana je prošla. Živi sajt odbija svaku izmenu postova bez prijave, Next je na podržanoj verziji bez poznatih propusta, a odobravanje, izmena, server rendering, tema, metadata, ikonice i fontovi rade u produkciji. U međuvremenu su objavljeni novi propusti u paketu za bazu. Po odluci vlasnika paket je podignut na najnoviju zakrpu iste verzije, koja zatvara tri od njih. Poslednji, u driver-u za bazu, zatvara tek nova major verzija paketa, pa je za nju napravljen nov feature, zajedno sa podsetnikom vlasniku da doda nove tehnologije. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze, a blog je proveren na dev bazi posle zakrpe.
+
+### Saturday, 12.12.2026. | 14:33 — Nova verzija paketa za bazu i nove tehnologije
+
+Paket za rad sa bazom prešao je na aktuelnu major verziju, zajedno sa novim driver-om za MongoDB, pa je zatvoren i poslednji poznati propust. Provera zavisnosti sajta sada ne prijavljuje nijedan propust, a pre izmene je prijavljivala dva Critical. Pre izmene su pročitani zvanični vodiči za sve verzije između stare i nove, kako za paket, tako i za driver. Kod projekta ne koristi ništa od onoga što je uklonjeno ili promenjeno, pa kod za bazu nije trebalo menjati. Verzija MongoDB servera na cluster-u pročitana je iz same baze i novi driver je podržava. Po odluci vlasnika zamenjen je komentar uz podešavanje koje zadržava dosadašnje ponašanje upita, jer stari tekst više nije bio tačan. Uputstvo sada navodi noviju minimalnu verziju Node.js-a, koju traži nova verzija paketa. Po odluci vlasnika, u istom feature-u su zakrpljena i dva propusta u alatima koje koristi samo razvoj, pa ni puna provera zavisnosti ne prijavljuje ništa.
+
+Na dev bazi su proverene sve komande za bazu. Vraćanje rezervne kopije u probnom režimu ispravno čita i stari backup napravljen pre izmene, a novi backup ima isti format. Na production serveru sa dev bazom rade početna, blog, post i mapa sajta, a svaka izmena bez prijave se odbija. Kroz API je sa privremenim test nalogom prošao ceo krug: registracija, poruka za zauzet nalog, prijava, pravljenje, izmena i brisanje posta, uz odbijeno odobravanje od običnog korisnika. Test nalog je posle obrisan. Vlasnik je u browser-u proverio prijavu preko Google-a i odobravanje.
+
+Na početnu su dodate nove tehnologije. Neon je među osam vidljivih, na mestu MongoDB-a, koji je zajedno sa Supabase-om, Prisma-om, PostgreSQL-om i Docker-om među tehnologijama koje se vide posle klika na dugme za prikaz više, pa ih je sada ukupno 44. Vlasnik je posle sam doradio tekstove. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze.

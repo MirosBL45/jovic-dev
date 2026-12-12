@@ -46,7 +46,7 @@ Each of these technologies plays a vital role in enhancing the functionality and
 
 ### Prerequisites
 
-- Node.js 20.9 or newer
+- Node.js 20.19 or newer
 - npm
 
 ### Setup
