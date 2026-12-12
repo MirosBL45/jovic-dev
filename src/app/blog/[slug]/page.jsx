@@ -4,7 +4,7 @@ import { connection } from "next/server";
 
 // components
 import SlugCard from "@/components/UIComponents/Cards/SlugCard";
-import ScrollButton from "@/components/UIComponents/ScrollButton/ScrollButton";
+// import ScrollButton from "@/components/UIComponents/ScrollButton/ScrollButton";
 import { pageMetadata, shortenDescription } from "@/utils/pageMetadata";
 import { getPublicPost } from "@/utils/postsData";
 

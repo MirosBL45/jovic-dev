@@ -1,4 +1,4 @@
-# Current Feature: 11 — Komponente, stilovi i sitnice
+# Current Feature: 12 — Slike, pregled koda i kraj plana
 
 ## Status
 
@@ -10,40 +10,50 @@ Completed
 
 <!-- Goals & requirements -->
 
-- **`className` bez `undefined` i `false`**: `ImageCard` (`additionalClass` kad nije prosleđen) i Navbar (`&&` uslovi unutar template string-a) — spajanje klasa bez praznih vrednosti
-- **Navbar logout**: `router.asPath` (ne postoji u App Router-u) → `pathname` koji komponenta već ima
-- **Poruke ispod formi za login i registraciju**: bold, crvene, malo veći font — nova CSS varijabla za crvenu u `globals.css` (`:root` i `.dark`), `<p>` sa klasom i stil u oba `page.module.scss` (+ regenerisan `.css`). Tačne boje i veličinu fonta vlasnik potvrđuje pre upisa
-- **`SlugCard` u zajedničke komponente**: iz `src/app/blog/[slug]/` u `src/components/UIComponents/Cards/`, stilovi u novi `SlugCard.module.scss` (+ `.css`); u `blog/[slug]/page.module.scss` ostaje samo `.blogTitle`. Svi komentari idu doslovno uz kod (diff komentara vlasniku pre commit-a), import-i u `blog/[slug]/page.jsx` i `PendingPostCard.jsx` ažurirani, ništa duplirano, izgled isti
-- **`layout.js`**: `<Scroll />` iz `<html>` u `<body>`; import `ThemeProvider` preko `@/` aliasa ako je relativan
-- **`AboutText.jsx` kao server komponenta**: ukloniti `"use client"`; izgled isti, `npm run check:ssr` prolazi (`Line.jsx` ide u 12)
-- **Adresa sajta na OG slici**: bez `opacity` (puna boja `TEXT`), font ~36–40 px; vlasnik potvrđuje na `/opengraph-image` pre commit-a; posle deploy-a ponovo LinkedIn Post Inspector
+- **Imena slika u `public` bez razmaka**: u `public` i svim podfolderima razmak u imenu fajla → crtica (npr. `public/homePage/about/Miroslav Jovic Frontend Developer.webp` → `public/homePage/about/Miroslav-Jovic-Frontend-Developer.webp`), pa sve putanje u kodu ažurirane; nijedna slika ne vraća 404
+- **Placeholder za `Image` dok se slika ne učita**: lagan blur ili sličan efekat umesto praznog prostora, posebno za slike blog postova iz baze i slike na portfolio stranicama; bez opterećenja stranice. Pristup za slike iz baze vlasnik bira pre izmene
+- **Pregled zakomentarisanog koda**: za svako mesto putanja i kratak opis, a vlasnik odlučuje šta se briše. Ništa se ne briše; informativni komentari tipa `// react/next stuff`, `// components` se preskaču; za nesigurne pitati
+- **`Line.jsx` kao server komponenta**: ukloniti `"use client"`; pošto ga uvozi klijentski `Technologies.jsx`, potrebno je izdvojiti klijentski deo `Technologies`-a ili `Line` proslediti kao `children`/prop iz serverskog roditelja. Radi se zajedno sa delom `Technologies` za SEO; pristup vlasnik potvrđuje pre izmene. Izgled isti, `npm run check:ssr` prolazi
+- **Podsetnik na kraju** za `Technologies.jsx` i `technologies.js`: (1) vlasnik dodaje nove tehnologije uz dogovor u chat-u, (2) da li bar deo `Technologies` može da bude serverski zbog SEO-a
+- **Zbirna provera plana (DoD)**: API bez izmena podataka bez sesije i provere vlasnika/admina; Next 16 i `npm audit --omit=dev` bez Critical/High za `next`; odobravanje i izmena rade i regruter prolazi ceo krug bez vlasnika; server šalje HTML sa sadržajem, tema bez bljeska prati OS; metadata, OG slika, ikonice i fontovi sređeni; testovi, lint i build zeleni
 - Vitest za nove funkcije sa logikom
-- `npm run lint`, `npm run test`, `npm run build`, `npm run sass:check`, `npm run check:ssr` prolaze
+- `npm run lint`, `npm run test`, `npm run build`, `npm run sass:check`, `npm run check:ssr` prolaze; `find public -name "* *"` ne ispisuje ništa
 
 ## Notes
 
 <!-- Any extra notes -->
 
-- Faza 4, fajl 5/6. Pre početka proći kroz audit iz History-ja (04.11.2026.) i proveriti šta je već rešeno u ranijim feature-ima; ništa van liste iz Goals bez pitanja
-- Stranice već imaju svoj `<main>`, pa se `<main>` ne dodaje u layout
-- Stanje koda (05.12.2026.):
-  1. `ImageCard.jsx`: `className={\`${styles.imageContainer} ${additionalClass}\`}`; `additionalClass` prosleđuje samo `PortfolioCard`, a `BlogsCard` i `ProjectsCard` ne, pa tu klasa dobija `undefined`
-  2. `Navbar.jsx`: `${isNavShowing && styles.open}` i slični uslovi unutar template string-a na više mesta daju `false` u klasi kad je meni zatvoren. U `handleLogout` je `router.asPath !== "/"` (red 63), a iznad stoje komentari `// Set the redirect to false…` i `// If the session is present…`; menja se samo izraz, komentari ostaju. `router` i dalje treba za `router.push("/")`
-  3. `layout.js`: `<Scroll />` je direktno u `<html>`, pre `<body>`. `ThemeProvider` se uvozi iz paketa `next-themes`, a ne relativno, pa za alias nema šta da se menja
-  4. `LoginClient.jsx` (`{errorMessage}`, red 75) i `RegisterClient.jsx` (`{error}`, red 94) su goli tekst; u `globals.css` još nema varijable za crvenu
-  5. `SlugCard.jsx` uvozi `./page.module.css` i koristi `.top`, `.info`, `.desc`, `.author`, `.username`, `.imageContainer`, `.content`. Klasa `.username` ne postoji u SCSS-u (React tada ne ispisuje `class`). U `blog/[slug]/page.module.scss` sve posle `.blogTitle` (redovi 16–106, uključujući tri media query bloka na dnu) pripada `SlugCard`-u; `.blogTitle` ima svoje ugnežđene media query-je i ostaje. Komentari koji idu sa kodom: u JSX-u `// react/next stuff`, `// components`, `// style`, `// function for break text into parts`, `// Add 1 for the space`, `// If we exceed the limit…`, `// Reset the counter`; u SCSS-u `// Get rid of extra 4px height on parent element of image`, `// image must have width: 100% and some height` i tri `/* MEDIA QUERIES … */`
-  6. `AboutText.jsx` ima `"use client"` bez hook-ova i handler-a; uvozi ga samo `About.jsx`, koji nema `"use client"`. Zakomentarisani import-i i props-i u njemu ostaju
-  7. `opengraph-image.js` red 57: `fontSize: 30, color: TEXT, opacity: 0.6, marginTop: 40`
-- Odluke vlasnika (05.12.2026.): `--error-color` je `#b42318` u `:root` (kontrast 5,9:1 na `#f4f0ff`) i `#f97066` u `.dark` (7,5:1 na `#02000f`); poruka je `font-weight: 700`, `font-size: var(--ms-font)` (18 px), `text-align: center`
-- Implementacija (05.12.2026.):
-  1. Nova funkcija `joinClasses` u `src/utils/classNames.js` (+ test) preskače `undefined`, `null`, `false` i `""`; koriste je `ImageCard` i svih šest uslovnih klasa u Navbar-u. Logout poredi `pathname !== "/"`, komentari su ostali
-  2. Poruka se iscrtava samo kad postoji (`{errorMessage && <p className={styles.error}>…}`), pa bez greške u formi nema praznog `<p>` ni dodatnog razmaka
-  3. `SlugCard.jsx` je premešten sa `git mv`, menja se samo import stila (`./SlugCard.module.css`). Stari `page.module.scss`/`.css` je tačno zbir novog `page.module.*` i `SlugCard.module.*` (provereno poređenjem bez razmaka). Svih 14 komentara (JSX i SCSS) isto je pre i posle
-  4. `<Scroll />` je prvi u `<body>`, pre `ThemeProvider`-a. `AboutText` je bez `"use client"`
-  5. OG adresa: `fontSize: 38, color: TEXT, marginTop: 40`, bez `opacity` — čeka potvrdu vlasnika na `/opengraph-image`
-- Provere (05.12.2026.): lint, 162 testa, format izmenjenih fajlova, `sass:check`, build i `check:ssr` prolaze. Ni u jednom od 11 statičnih HTML fajlova ni na production serveru (`/blog`, `/blog/<slug>`, `/dashboard/login?error=…`, `/dashboard/register`) nema `class` sa `undefined` ili `false`. Na stranici posta su `SlugCard` klase i `.blogTitle`; `grep` ne nalazi `blog/[slug]/SlugCard`. Login i register forme se na serveru prikazuju tek posle provere sesije („Loading User..."), pa se poruka proverava u browser-u
-- Regenerisani `login`/`register` `page.module.css` dobili su i novi red na kraju fajla (sass CLI), bez druge razlike
-- Vlasnik je posle ručne provere pokrenuo `/feature complete` (05.12.2026.), čime su prihvaćeni OG adresa od 38 px i izgled poruka, posta i admin pregleda. Posle deploy-a ponovo proveriti link u LinkedIn Post Inspector-u
+- Faza 4, fajl 6/6 — kraj plana. Pre početka proći kroz audit iz History-ja (04.11.2026.) i proveriti šta je već rešeno; ništa van liste iz Goals bez pitanja
+- Slike postova ostaju base64 u bazi (odluka vlasnika). Ako se blur za slike iz baze pravi na serveru, ide kroz funkcije za podatke iz 10; `SlugCard` je posle 11 u `src/components/UIComponents/Cards/`
+- Stanje koda (10.12.2026.):
+  1. U `public` je 58 fajlova, od toga 53 sa razmakom. Bez razmaka su `Miroslav_Jovic_CV.pdf`, `checklist.png`, `email.webp`, `google.svg`, `hero.svg`
+  2. Putanje sa razmakom u kodu: `not-found.js`, `opengraph-image.js` (string putanja do `smal logo svg …`), `AboutText.jsx`, `LinksText.jsx`, `Line.jsx`, `Navbar.jsx`, `homePortfolio.js`, `mainPortfolio.js`, `scripts/generate-icons.mjs` (string putanja). Sve ostalo su static import-i, pa se u browser-u služe sa `/_next/static/media/…`
+  3. Zakomentarisane import-e sa starim putanjama (`AboutText.jsx` redovi 15–16, `homePortfolio.js` red 2) vlasnik je sam obrisao 10.12.2026.
+  4. Fajlovi koje kod ne koristi: `favico logo 96 … .ico`, `logo 96 … .png`, `small logo … .png`, `small logo … 48.png`, `dark Miroslav … .webp`, `light Miroslav … .webp` (i `hero.svg`, bez razmaka). Sve portfolio slike se koriste
+  5. `next/image` koriste: `ImageCard` (portfolio i lista bloga), `SlugCard` (post), `OwnPosts`, `PostImageInput`, `AboutText`, `LinksText`, `Line`, `Navbar`, `not-found.js`, `LoginClient`, `RegisterClient`. Nijedan nema `placeholder`
+  6. Po docs-u Next 16 (`image.md`): za static import `jpg`, `png`, `webp` i `avif` `blurDataURL` se pravi sam, pa je dovoljno `placeholder="blur"`; SVG ga nema. Za dinamičke slike (base64 iz baze) `blurDataURL` mora da se da ručno, ili `placeholder="data:image/…"`
+  7. Slike postova su `data:` URL-ovi unutar HTML-a (stranica bloga ~6,2 MB), pa kašnjenje nije poseban zahtev za sliku nego prenos i dekodiranje velikog HTML-a
+  8. `Technologies.jsx` je `"use client"` (`useState` za „Show more/less", `useRef` za skrol), uvozi ga `src/app/page.js`. `Line.jsx` je `"use client"` bez hook-ova. U izgrađenom `index.html` je prvih 8 tehnologija (iz `technologiesText`); ostale 31 iz `technologiesTextBig` stižu tek posle klika
+- Dokumentacija ne navodi razlog zašto su razmaci „namerni"; ime vlasnika u imenu fajla je namerno (SEO), razmaci nisu. U izgrađenom HTML-u adrese slika imaju razmake (`/_next/static/media/Miroslav Jovic Frontend Developer.<hash>.webp`), koji se šalju kao `%20`
+- Odluke vlasnika (10.12.2026.):
+  1. Razmaci → crtice u svim fajlovima u `public`; `coding-standards.md` i `project-overview.md` poglavlje 5 se usklađuju posle izmene
+  2. `smal logo svg …` → `small-logo-svg-…` (ispravlja se i greška u imenu); ažurirati `project-overview.md` poglavlje 12 i `bitne-stvari.md`
+  3. Preimenuju se i fajlovi koje kod ne koristi; nijedan drugi sajt ni projekat ih ne koristi
+  4. Slike iz baze (lista bloga i post): pozadina sa shimmer-om dok se slika ne pojavi, bez izmene baze. Static slike: Next blur na karticama (portfolio, početna) i na dve slike vlasnika (o meni, kontakt)
+- Implementacija (10.12.2026.):
+  1. 53 fajla preimenovana sa `git mv` (razmak → `-`, `smal` → `small`); putanje u 9 fajlova; `coding-standards.md`, `project-overview.md` (5 i 12) i `bitne-stvari.md` usklađeni. Svih 46 adresa slika iz izgrađenog HTML-a postoji u `.next/static/media`, nijedna nema razmak
+  2. `src/utils/imagePlaceholder.js` (+ test): `getImagePlaceholder(src)` vraća `"blur"` za static import sa `blurDataURL`, a inače `SHIMMER_PLACEHOLDER` (animiran SVG `data:` URL). Shimmer je providna siva, jer `data:` URL ne može da čita CSS varijable; Next ga kao `background-image` u inline stilu skida čim se slika učita, pa ne ostaje ispod providnih PNG-ova. Koriste ga `ImageCard` i `SlugCard`; `AboutText` i `LinksText` imaju `placeholder="blur"`
+  3. Provereno: početna 5 slika sa blur-om (3 kartice + 2 slike vlasnika), portfolio apps/games/websites 17/6/11 (sve osim logoa); na production serveru `/blog` 20 kartica i post 2 slike sa shimmer-om
+  4. Zakomentarisan kod: spisak od 10 stavki dat vlasniku; vlasnik je sam obrisao deo, ostatak ostaje i ne dira se
+  5. `Technologies.jsx` je serverski i šalje svih 39 tehnologija (`technologiesTextBig`); stavke posle `technologiesText.length` (8) dobijaju klasu `.extra`. Novi klijentski `TechnologiesSection.jsx` drži „Show more/less", skrol i `id="technologies"`, a kad je skupljeno dodaje `.collapsed`; pravilo `.collapsed .extra { display: none; }`. `// react/next stuff` je otišao sa import-om hook-ova u `TechnologiesSection.jsx`. `Line.jsx` bez `"use client"`. U `index.html` 8 vidljivih + 31 `.extra`, 84 linije (39×2 + 6 iz sekcije o meni), ikonice se prave na serveru; `technologies.js` nije menjan
+- Provere (10.12.2026.): lint, 167 testova, `sass:check` (31 par), build i `check:ssr` prolaze. Vitest u ovom okruženju pada sa „Cannot read properties of undefined (reading 'config')" kad je cwd `d:\` (malo slovo), jer se `vitest` učita dva puta; iz `D:\` prolazi — okruženje, ne kod
+- DoD (10.12.2026.):
+  1. API: `POST`/`PUT`/`PATCH`/`DELETE` postova i lista na čekanju proveravaju sesiju i prava; živi sajt bez prijave vraća 401 za sva četiri i za `?pending=1`. Registracija je javna po odluci vlasnika
+  2. Next 16.4.6; `npm audit --omit=dev` nema ništa za `next`. Novo od feature-a 04: 2 Critical za `mongoose` 6.13.12 / `mongodb` 4.17.2 — tri advisory-ja za Mongoose zatvara `mongoose@6.13.14` (patch), a SRV advisory za driver (GHSA-qmhq-mh7j-xr7c, `mongodb <7.8.0`) tek prelazak na Mongoose verziju sa driver-om 7.8+ (major). Odluka vlasnika (10.12.2026.): zakrpa sada, major u novom feature-u 13 (`context/features/13-mongoose-major-i-tehnologije.md`, uz podsetnik za nove tehnologije; dodat u tabelu faza u `project-overview.md`, gde je i ispravljeno da je zbirna provera u 12). Posle `mongoose@6.13.14` (tačna verzija): `npm audit --omit=dev` — 2 Critical, oba zbog istog advisory-ja za driver (`mongodb@4.17.2`, `mongoose` se broji samo kao paket koji ga povlači); tri advisory-ja za Mongoose zatvorena. Testovi, lint i build prolaze; na production serveru sa dev bazom `/blog`, post, `/api/posts` i mapa sajta vraćaju 200, bez grešaka u log-u
+  3. Odobravanje, izmena i ceo krug regrutera provereni u 05 i 06 i pušteni u produkciju
+  4. SSR i tema bez bljeska (07), metadata, OG slika, ikonice i fontovi (08, 09, 11) pušteni u produkciju i provereni
+  5. Testovi, lint i build zeleni
+- Vlasnik je posle ručne provere pokrenuo `/feature complete` (10.12.2026.), čime su prihvaćeni shimmer i blur, „Show more/less" i slike bez 404. Nepostojeći post i dalje vraća status 200 (od ranije, za odluku vlasnika)
 
 ## History
 
@@ -148,3 +158,13 @@ Sređene su sitnice iz audita i odluke vlasnika iz ranijih feature-a. Klase elem
 Poruke o grešci ispod formi za prijavu i registraciju sada su crvene, podebljane i malo veće, sa posebnom nijansom crvene za svetlu i tamnu temu, koju je vlasnik izabrao i koja je dobro čitljiva na obe pozadine. Poruka se prikazuje samo kad greška postoji, pa se raspored forme bez greške nije promenio. Komponenta za prikaz posta, koju koriste i blog i admin pregled postova na čekanju, premeštena je među zajedničke komponente zajedno sa svojim stilovima. Stilovi su podeljeni tako da ništa nije izgubljeno ni duplirano, a svi komentari su ostali doslovno uz svoj kod. Komponenta za skrolovanje je premeštena na ispravno mesto u strukturi stranice, a tekstualni deo sekcije o meni sada se u potpunosti pravi na serveru.
 
 Na slici za deljenje linka adresa sajta je sada u punoj boji i veća, da bi se videla i na umanjenoj slici u LinkedIn-u. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze. Posle puštanja u produkciju vlasnik ponovo proverava link u alatu za pregled linkova na LinkedIn-u.
+
+### Thursday, 10.12.2026. | 02:08 — Slike, pregled koda i kraj plana
+
+Sve slike sajta sada imaju imena bez razmaka, sa crticama između reči, pa su i njihove adrese čiste i ne pucaju pri kopiranju. Ime vlasnika u imenu slike ostaje zbog pretraživača. Usput je ispravljena i greška u imenu malog logoa. Vlasnik je odlučio da se preimenuju i slike koje sajt ne koristi, jer ih nijedan drugi sajt ne koristi. Pravila u dokumentaciji, koja su navodila da su razmaci namerni, usklađena su sa ovom odlukom. Provereno je da sve slike iz izgrađenog sajta postoje.
+
+Dok se slika ne učita, na njenom mestu više nije prazan prostor. Kartice portfolija i slike vlasnika u sekcijama o meni i kontakt prikazuju mutnu verziju slike, koja se pravi pri build-u. Slike blog postova dolaze iz baze, pa po odluci vlasnika umesto mutne slike dobijaju sivu pozadinu sa talasom svetla, bez izmene baze i bez opterećenja stranice. Pozadina nestaje čim se slika učita. Izbor između te dve vrste pokriven je testovima.
+
+Vlasnik je dobio spisak zakomentarisanog koda sa kratkim opisom svakog mesta, pa je sam obrisao deo, a ostatak je ostao. Sekcija tehnologija na početnoj sada se pravi na serveru i u stranici šalje svih 39 tehnologija, a ne samo prvih osam, pa ih pretraživači vide sve. U browser-u radi samo dugme za prikaz više ili manje tehnologija, a izgled i ponašanje su isti kao pre.
+
+Zbirna provera celog plana je prošla. Živi sajt odbija svaku izmenu postova bez prijave, Next je na podržanoj verziji bez poznatih propusta, a odobravanje, izmena, server rendering, tema, metadata, ikonice i fontovi rade u produkciji. U međuvremenu su objavljeni novi propusti u paketu za bazu. Po odluci vlasnika paket je podignut na najnoviju zakrpu iste verzije, koja zatvara tri od njih. Poslednji, u driver-u za bazu, zatvara tek nova major verzija paketa, pa je za nju napravljen nov feature, zajedno sa podsetnikom vlasniku da doda nove tehnologije. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze, a blog je proveren na dev bazi posle zakrpe.

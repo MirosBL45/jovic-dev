@@ -82,6 +82,11 @@
   }
 }
 
+// the server sends every technology; until "Show more" only the first ones are shown
+.collapsed .extra {
+  display: none;
+}
+
 /* MEDIA QUERIES (small screens) */
 @media screen and (max-width: 680px) {
   .gridSection {

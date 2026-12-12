@@ -40,7 +40,8 @@ Ovde idu samo ultrakratke teze — jedna odluka ili savet po redu, bez objašnja
 - Nove title/description tekstove vlasnik odobrava pre upisa
 - OG slika iz koda; ako nije kvalitetna, vlasnik je pravi u Figmi
 - `sitemap.xml` i `robots.txt` obavezni (Google Search Console)
-- Ikonice iz `smal logo svg …` (isti znak kao favicon)
+- Ikonice iz `small-logo-svg-…` (isti znak kao favicon)
+- Imena fajlova u `public/` bez razmaka, sa crticama
 - Naslov taba samo preko `metadata`; `TabTitle` se briše
 - `robots` blok iz root layout-a se briše (podrazumevano je isto)
 

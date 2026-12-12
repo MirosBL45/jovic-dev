@@ -3,6 +3,7 @@ import Image from "next/image";
 
 // components
 import { formatDate } from "@/utils/GeneralFunctions";
+import { getImagePlaceholder } from "@/utils/imagePlaceholder";
 
 // style
 import styles from "./SlugCard.module.css";
@@ -48,6 +49,7 @@ export default function SlugCard({ data }) {
         <div className={styles.imageContainer}>
           <Image
             src={data.image}
+            placeholder={getImagePlaceholder(data.image)}
             alt={`${data.title} - Miroslav Jovic, Frontend Developer`}
             title={`${data.title} - Miroslav Jovic, Frontend Developer`}
             width={0}

@@ -15,8 +15,8 @@ import { joinClasses } from "@/utils/classNames";
 import DarkModeToggle from "@/components/UIComponents/DarkModeToggle/DarkModeToggle";
 
 // logo
-import logoWhite from "public/logo white Miroslav Jovic Frontend Developer.svg";
-import logoBlack from "public/logo black Miroslav Jovic Frontend Developer.svg";
+import logoWhite from "public/logo-white-Miroslav-Jovic-Frontend-Developer.svg";
+import logoBlack from "public/logo-black-Miroslav-Jovic-Frontend-Developer.svg";
 
 // icons
 import { MdOutlineClose } from "react-icons/md";

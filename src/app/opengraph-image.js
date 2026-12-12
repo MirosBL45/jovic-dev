@@ -15,7 +15,7 @@ const TEXT = "#f4f0ff";
 const LOGO_BLUE = "#08c3fd";
 
 const logoData = await readFile(
-  join(process.cwd(), "public", "smal logo svg Miroslav Jovic Frontend Developer.svg"),
+  join(process.cwd(), "public", "small-logo-svg-Miroslav-Jovic-Frontend-Developer.svg"),
   "base64"
 );
 const logoSrc = `data:image/svg+xml;base64,${logoData}`;
