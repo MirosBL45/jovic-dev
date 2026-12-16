@@ -193,6 +193,6 @@ Sav sadržaj sajta osim blog postova živi u `src/utils/allData/` (portfolio, te
 | 2 — Upgrade | 04 | Next 16 i React 19 |
 | 3 — Blog | 05, 06 | odobravanje; izmena posta |
 | 4 — Sajt | 07, 08, 09, 10, 11, 12 | tema i SSR; metadata i OG slika; fontovi; performanse bloga, sitnice, slike |
-| Posle plana | 13 | Mongoose major verzija (advisory za MongoDB driver); podsetnik za nove tehnologije |
+| Posle plana | 13, 14 | Mongoose major verzija (advisory za MongoDB driver); podsetnik za nove tehnologije; završni audit (samo čitanje i nalazi, popravke u posebnim feature/fix fajlovima) |
 
 Redosled je obavezan (feature-i se naslanjaju jedni na druge). Sav kod od feature-a 05 piše se za Next 16. Zbirna provera celog plana je u feature-u 12.
