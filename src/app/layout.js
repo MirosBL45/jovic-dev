@@ -55,8 +55,8 @@ export default function RootLayout({ children }) {
       suppressHydrationWarning
       data-scroll-behavior="smooth"
     >
-      <Scroll />
       <body>
+        <Scroll />
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

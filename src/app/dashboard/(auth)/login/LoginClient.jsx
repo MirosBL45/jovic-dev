@@ -61,7 +61,6 @@ function LoginClient({ errorMessage }) {
           title={buttonSend ? "Please wait..." : "Login with Mail"}
           disabled={buttonSend}
         >
-          {/* {'Login with'} */}
           {buttonSend ? "Please wait..." : "Login with"}
           <Image
             src={EMailIcon}
@@ -72,14 +71,13 @@ function LoginClient({ errorMessage }) {
           />
         </ClickButton>
       </form>
-      {errorMessage}
+      {errorMessage && <p className={styles.error}>{errorMessage}</p>}
       <section className={styles.withRegister}>
         <ClickButton
           onClick={handleClick}
           title={buttonSend ? "Please wait..." : "Or login with Google"}
           disabled={buttonSend}
         >
-          {/* {'Or login with'} */}
           {buttonSend ? "Please wait..." : "Or login with"}
           <Image
             src={GoogleIcon}

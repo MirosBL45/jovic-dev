@@ -91,7 +91,7 @@ function RegisterClient() {
           />
         </ClickButton>
       </form>
-      {error}
+      {error && <p className={styles.error}>{error}</p>}
       <Link href={"/dashboard/login"}>Login with an existing account</Link>
     </main>
   );

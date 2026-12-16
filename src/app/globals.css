@@ -21,6 +21,8 @@
 
   --gray-color2: #1c1c1c;
 
+  --error-color: #b42318;
+
   --xxl-border-radius: 6.25rem;
   --xl-border-radius: 2.25rem;
   --big-border-radius: 1.875rem;
@@ -76,6 +78,8 @@ body {
   --input-border-color: #475467;
 
   --gray-color2: #c8c1c1;
+
+  --error-color: #f97066;
 
   --dark-main-color: #028cb6;
   --dark-gray-color: #9d9d9d;

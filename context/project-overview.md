@@ -30,7 +30,7 @@ Programer će u folderu `context/features` povremeno menjati nazive fajlova tako
 | React | 18, posle feature-a 04 React 19 |
 | Jezik | JavaScript (ostaje JavaScript, bez TypeScript-a) |
 | Stilovi | CSS Modules; izvor je `.module.scss`, a `.module.css` pored njega se kompajlira (poglavlje 5) |
-| Baza | MongoDB Atlas, besplatan M0 cluster (512 MB), Mongoose 6 |
+| Baza | MongoDB Atlas, besplatan M0 cluster (512 MB), Mongoose 6, posle feature-a 13 Mongoose 9 |
 | Auth | next-auth v4: Google i Credentials (email + lozinka, bcryptjs) |
 | Client fetch | SWR (dashboard) |
 | Email | EmailJS iz browser-a (`@emailjs/browser`): kontakt forma i obaveštenja o postovima na čekanju |
@@ -79,7 +79,7 @@ src/
     GeneralFunctions.js     # utility funkcije
     constants.js            # env konstante
     db.js                   # konekcija na MongoDB
-public/                     # slike, logo, CV (imena fajlova sa razmacima su namerna)
+public/                     # slike, logo, CV (imena fajlova bez razmaka, sa crticama; od feature-a 12)
 scripts/                    # Node skripte za bazu, migracije i provere (od feature-a 00/01)
 context/                    # ova dokumentacija
 ```
@@ -155,7 +155,7 @@ Sav sadržaj sajta osim blog postova živi u `src/utils/allData/` (portfolio, te
 - Nove title i description tekstove Claude Code predlaže, a vlasnik odobrava pre upisa
 - OG slika 1200×630 generisana iz koda; ako nije kvalitetna, vlasnik je pravi u Figmi (od 08)
 - `sitemap.xml` i `robots.txt` su obavezni (od 08) — vlasnik ih koristi u Google Search Console
-- Ikonice sajta se prave iz `public/smal logo svg Miroslav Jovic Frontend Developer.svg` (isti znak kao sadašnji favicon)
+- Ikonice sajta se prave iz `public/small-logo-svg-Miroslav-Jovic-Frontend-Developer.svg` (isti znak kao sadašnji favicon)
 - Redirect-i starih slug-ova ostaju
 
 ## 13. Env varijable
@@ -193,5 +193,6 @@ Sav sadržaj sajta osim blog postova živi u `src/utils/allData/` (portfolio, te
 | 2 — Upgrade | 04 | Next 16 i React 19 |
 | 3 — Blog | 05, 06 | odobravanje; izmena posta |
 | 4 — Sajt | 07, 08, 09, 10, 11, 12 | tema i SSR; metadata i OG slika; fontovi; performanse bloga, sitnice, slike |
+| Posle plana | 13, 14 | Mongoose major verzija (advisory za MongoDB driver); podsetnik za nove tehnologije; završni audit (samo čitanje i nalazi, popravke u posebnim feature/fix fajlovima) |
 
-Redosled je obavezan (feature-i se naslanjaju jedni na druge). Sav kod od feature-a 05 piše se za Next 16. Zbirna provera celog plana je u feature-u 10.
+Redosled je obavezan (feature-i se naslanjaju jedni na druge). Sav kod od feature-a 05 piše se za Next 16. Zbirna provera celog plana je u feature-u 12.

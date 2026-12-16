@@ -15,7 +15,7 @@ const TEXT = "#f4f0ff";
 const LOGO_BLUE = "#08c3fd";
 
 const logoData = await readFile(
-  join(process.cwd(), "public", "smal logo svg Miroslav Jovic Frontend Developer.svg"),
+  join(process.cwd(), "public", "small-logo-svg-Miroslav-Jovic-Frontend-Developer.svg"),
   "base64"
 );
 const logoSrc = `data:image/svg+xml;base64,${logoData}`;
@@ -54,9 +54,7 @@ export default function Image() {
           Miroslav Jović
         </div>
         <div style={{ fontSize: 52, color: LOGO_BLUE, marginTop: 12 }}>Frontend Developer</div>
-        <div style={{ fontSize: 30, color: TEXT, opacity: 0.6, marginTop: 40 }}>
-          miroslavjovic.com
-        </div>
+        <div style={{ fontSize: 38, color: TEXT, marginTop: 40 }}>miroslavjovic.com</div>
       </div>
     </div>,
     {

@@ -52,7 +52,7 @@
 - `priority` / `preload`: samo za LCP sliku (npr. logo u Navbar-u). Next.js 16 deprecira `priority` u korist `preload` — od feature-a 04 koristiti `preload`
 - `alt` i `title` atributi sa imenom vlasnika („… | Miroslav Jovic Frontend Developer") su namerni zbog SEO-a — ne menjati ih i koristiti isti obrazac za nove slike sajta
 - SVG logo i ikonice: postojeći obrazac (static import kroz `next/image`) ostaje
-- Imena fajlova u `public/` sa razmacima su namerna — ne preimenovati
+- Imena fajlova u `public/` su bez razmaka, reči se odvajaju crticom (`Miroslav-Jovic-Frontend-Developer.webp`); ime vlasnika u imenu fajla je namerno zbog SEO-a (od feature-a 12)
 
 ### Exceptions (plain `<img>` allowed)
 
