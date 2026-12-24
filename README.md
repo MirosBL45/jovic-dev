@@ -30,10 +30,11 @@ This project is my personal web portfolio, where you can view my works, download
 
 ### 6. **Authentication**
 
-- **NextAuth**: A complete authentication solution for Next.js applications, used for authenticating users.
-  - [Learn more about NextAuth](https://authjs.dev/)
+- **NextAuth v4**: A complete authentication solution for Next.js applications, used for authenticating users.
+  - [Learn more about NextAuth](https://next-auth.js.org/)
 - **GoogleProvider**: Used Google Console to enable Google authentication within the application.
   - [Learn more about Google Console](https://cloud.google.com/)
+- **CredentialsProvider**: Login with email and password. Registration is open to everyone, without email verification.
 
 ### 7. **Security**
 
@@ -126,7 +127,7 @@ Before every migration: back up production, try the migration on the dev databas
 1. A post belongs to the login account in `ownerId`, never to the name or the email: `google:<Google account id>` or `credentials:<user id>`. The `username` on a post is only the author name shown on the blog.
 2. `ownerId` is set at login and kept in the session. Sessions from before this change have no `ownerId`, so the user has to log in again.
 3. `ADMIN_ID` is the `ownerId` of the owner's Google account. The admin can delete any post, everyone else only their own. In development the dashboard shows your `ownerId` at the bottom of the page, so you can copy it into `.env.local` and into Vercel (Production and Preview).
-4. Creating, listing your own and deleting posts need a session. The API checks the rules in `src/utils/postPermissions.js` on every request, and validates posts with `src/utils/postValidation.js`, the same module the dashboard uses (images up to 1 MB each).
+4. Creating, listing your own, editing and deleting posts need a session. The API checks the rules in `src/utils/postPermissions.js` on every request, and validates posts with `src/utils/postValidation.js`, the same module the dashboard uses (images up to 1 MB each).
 5. `npm run db:migrate-02` sets `ownerId = ADMIN_ID` on every post that has no `ownerId` yet.
 
 ### Post approval
@@ -134,8 +135,9 @@ Before every migration: back up production, try the migration on the dev databas
 1. The admin's posts are published at once. Posts of everyone else get `approved: false` and are not on the public blog until the admin approves them. A post that is not approved is deleted, there is no "rejected" status.
 2. The public blog (`GET /api/posts` and `GET /api/posts/<slug>`) shows only posts with `approved: true`. `?mine=1` lists your own posts, approved or not. `?pending=1` lists all posts awaiting approval and is for the admin only.
 3. `PATCH /api/posts/<slug>` with exactly `{ "approved": true }` approves a post; only the admin may do it. The rules and filters are in `src/utils/postPermissions.js` and `src/utils/postApproval.js`.
-4. The admin sees "Posts awaiting approval" at the top of the dashboard. When someone else creates a post, the dashboard sends the owner an email through EmailJS, with the same template as the contact form. If the email fails, the post is still saved.
-5. `npm run db:migrate-05` sets `approved: true` on old posts of the admin and `approved: false` on old posts of anyone else.
+4. Only the owner of a post can edit it (`PUT /api/posts/<slug>`). The slug, author, owner and creation date never change, and the images stay the same unless new ones are chosen. An edit by anyone but the admin sets `approved: false` again, so the post leaves the public blog until the admin approves it.
+5. The admin sees "Posts awaiting approval" at the top of the dashboard. When someone else creates or edits a post, the dashboard sends the owner an email through EmailJS, with the same template as the contact form. If the email fails, the post is still saved.
+6. `npm run db:migrate-05` sets `approved: true` on old posts of the admin and `approved: false` on old posts of anyone else.
 
 Backups contain email addresses and password hashes. `backups/` is in `.gitignore` and is never committed.
 

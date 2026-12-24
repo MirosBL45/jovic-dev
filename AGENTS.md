@@ -15,12 +15,14 @@ Read the following to get the full context of the project:
 - **Dev server**: `npm run dev` (runs on http://localhost:3000)
 - **Build**: `npm run build`
 - **Production server**: `npm run start`
-- **Lint**: `npm run lint` (radi od feature-a 04; do tada `next lint` nema konfiguraciju)
+- **Lint**: `npm run lint` (ESLint, `eslint.config.mjs`)
 - **Test**: `npm run test` (single run) ili `npm run test:watch` (od feature-a 00)
 - **Format**: `npm run format` i `npm run format:check` (od feature-a 00)
 - **SCSS → CSS, jedan fajl**: `npm run sass:file -- putanja/ime.module.scss putanja/ime.module.css` (od feature-a 00)
 - **Provera da li se svaki `.module.css` poklapa sa svojim `.module.scss`**: `npm run sass:check` (od feature-a 00)
 - **Baza**: `npm run db:info`, `npm run db:backup`, `npm run db:restore` (od feature-a 01)
+- **Migracije**: `npm run db:migrate-02`, `npm run db:migrate-05` (podrazumevano dry-run, upis sa `--apply`)
+- **Ikonice sajta iz malog SVG logoa**: `npm run icons` (od feature-a 08)
 - **Provera da server šalje sadržaj** (posle `npm run build`): `npm run check:ssr` (od feature-a 07)
 
 **IMPORTANT:** Do not add Claude or Codex or any AI to any commit messages

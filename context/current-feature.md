@@ -1,4 +1,4 @@
-# Current Feature: 13 — Mongoose major verzija i tehnologije
+# Current Feature: 14 — Završni audit
 
 ## Status
 
@@ -10,51 +10,100 @@ Completed
 
 <!-- Goals & requirements -->
 
-- **Podsetnik za tehnologije (na početku feature-a)**: podsetiti vlasnika da doda još tehnologija na početnu. Vlasnik ih piše u chat-u ili ih sam dodaje u `src/utils/allData/technologies.js`. Nova tehnologija ide u `technologiesTextBig`; u obe liste (na istom mestu) samo ako treba da bude vidljiva pre „Show more". Ikonice su iz `react-icons` — pre dodavanja proveriti da ikonica postoji u instaliranoj verziji
-- **Mongoose na aktuelnu major verziju**: `mongoose` 6.13.14 → najnovija 9.x (10.12.2026. to je 9.13.4, sa `mongodb` ~7.9 i `node >= 20.19.0`; Vercel je na Node 24). Cilj: `npm audit --omit=dev` više ne prijavljuje GHSA-qmhq-mh7j-xr7c (Critical, `mongodb >=3.3.3 <7.8.0`)
-  - Pre izmene pročitati zvanične vodiče za prelazak na Mongoose 7, 8 i 9 i za MongoDB Node.js driver 5, 6 i 7 (Context7 / mongoosejs.com), pa vlasniku navesti šta pogađa projekat; ako nešto menja ponašanje → pitati
-  - Proveriti sva mesta sa Mongoose-om: `src/utils/db.js` (`strictQuery`, `connect`, keš konekcije), `src/models/Post.js` i `User.js`, `src/utils/postsData.js`, `src/app/sitemap.js`, `src/app/api/posts/route.js`, `src/app/api/posts/[slug]/route.js` (`findOne`, `findOneAndUpdate`, `updateOne`, `deleteOne`, `select`, `lean`), `src/app/api/auth/register/route.js` (`save`, greška 11000), `src/utils/authOptions.js` i skripte u `scripts/` (`lib/db-connection.mjs`, `backup-db.mjs`, `restore-db.mjs`, `db-info.mjs`, migracije)
-  - Komentar u `src/utils/db.js` o `strictQuery` („the default of Mongoose 6 … Mongoose 7") posle prelaska možda više nije tačan → pitati vlasnika pre izmene
-  - Bez `npm audit fix --force`; tačna verzija u `package.json`
-- Vitest za nove funkcije sa logikom; postojeći testovi za `db.js` i `postsData.js` prolaze
-- `npm run lint`, `npm run test`, `npm run build`, `npm run sass:check`, `npm run check:ssr` prolaze
+- **Završni audit celog projekta**, po uzoru na prvi audit (04.11.2026.): samo čitanje i provere. Ne menja se kod, dokumentacija (osim ovog fajla), paketi ni baza; ono što vlasnik izabere radi se u posebnim feature/fix fajlovima
+- **Dokumentacija i stvarno stanje**: `project-overview.md`, `coding-standards.md`, `bitne-stvari.md`, `ai-interaction.md`, `AGENTS.md`, `README.md` i `.env.example` uporediti sa kodom, `package.json` i skriptama; za svako netačno mesto: šta piše, kakvo je stanje, predlog teksta. Unapred uočeno:
+  1. struktura foldera navodi `src/context/ThemeContext.js` (obrisan u 07)
+  2. `api/posts/[slug]/` opisan kao „kasnije izmena i odobravanje" (urađeno u 05 i 06)
+  3. `coding-standards.md` navodi `src/app/dashboard/page.jsx` sa 481 linijom (isečen u 06)
+  4. poglavlje 13 opisuje upozorenje na Vercel-u za tri tajne (rešeno u 02)
+- **Kod**:
+  1. bezbednost: svaki Route Handler (sesija, pravila pristupa, whitelist, validacija, statusi, sirov `error.message` ka klijentu), `authOptions.js`, `NEXT_PUBLIC_`, security header-i
+  2. pravila projekta: serverske/klijentske komponente, `'use client'` samo gde mora, `next/image` (`sizes`, `preload`), `next/link`, inline stilovi, boje preko CSS varijabli, komponente do 200 linija, nekorišćeni importi i promenljive
+  3. nekorišćeno: fajlovi, komponente, stilovi i klase, slike u `public/`, npm skripte, env ključevi, paketi. Zakomentarisani kod se ne prijavljuje ponovo (odluka vlasnika u 12)
+  4. testovi: nepokrivena logika u `src/utils/` i `scripts/`
+  5. Next 16: deprecation upozorenja (build i `node_modules/next/dist/docs/`)
+- **Zavisnosti**: `npm audit`, `npm audit --omit=dev`, `npm outdated` (patch / minor / major); podrška ESLint dodataka za ESLint 10 (tri upozorenja iz 04); `engines`/Node verzija usklađena sa README-om i Vercel-om
+- **Build i provere**: `npm run lint`, `npm run test`, `npm run format:check`, `npm run sass:check`, `npm run build` (upozorenja, veličine ruta), `npm run check:ssr`
+- **Baza**, samo čitanje: `npm run db:info` na dev bazi, indeksi u odnosu na modele, zauzeće od 512 MB. Produkcija samo uz odobrenje vlasnika u sesiji
+- **Živi sajt**: javne stranice i statusi, 404, nepostojeći post, redirect-i starih slug-ova, `sitemap.xml`, `robots.txt`, OG slika i metadata, API bez prijave (401), response header-i
+- **Otvorene stavke iz ranijih feature-a**: History i Notes, sve što je zapisano „za kasnije". Poznato (detalji u feature fajlu 14, tačka 8):
+  1. nepostojeći post vraća 200 (`loading.jsx` pokreće streaming pre `notFound()`; Next dodaje `noindex`)
+  2. `/dashboard` bez prijave vraća 200 (preusmeravanje na login tek u browser-u; API vraća 401)
+  3. `/blog` na produkciji ~1,5–1,8 s (verovatno base64 slike kartica u HTML-u); izmeriti veličinu i vreme
+- **Ishod**: nalazi u Notes, numerisani i grupisani po oblastima, svaki sa Severity (Critical / High / Medium / Low / Info), mestom, problemom i predlogom. Vlasnik odlučuje za svaki: popravka (nov feature/fix fajl), ostaje, ili samo zapis. Ispravka dokumentacije u ovom feature-u samo uz pitanje. Critical se javlja odmah
 
 ## Notes
 
 <!-- Any extra notes -->
 
-- Posle plana (12 je bio poslednji iz plana). Pre početka proći kroz History i proveriti stanje; ništa van liste iz Goals bez pitanja
-- Stanje (12.12.2026.): `package.json` ima `mongoose` 6.13.14 (tačna verzija) i `next` 16.4.6
-- Posle 12: `mongoose@6.13.14` je zatvorio tri advisory-ja za sam Mongoose (GHSA-rxm2-55pg-68q6, GHSA-25v4-hrwm-qj9f, GHSA-5554-xpxf-j3jr). Ostaje samo advisory za driver, koji Mongoose 6 donosi kao `mongodb@4.17.2` (`npm audit --omit=dev`: 2 Critical, oba zbog istog advisory-ja)
-- Atlas M0 cluster: proveriti da li je verzija MongoDB servera podržana novim driver-om (Atlas UI → cluster → verzija)
-- Baza se ovim ne migrira; ako vodič traži izmenu postojećih dokumenata → backup produkcije, proba na dev bazi, pa produkcija uz odobrenje vlasnika
-- Testiranje:
-  1. `npm audit --omit=dev` pre i posle; brojevi u Notes i History
-  2. Ručno lokalno, na dev bazi: blog lista i post, nepostojeći post, mapa sajta, login obe vrste, registracija (i zauzet email/ime), dashboard: pravljenje, izmena, brisanje, odobravanje (admin), lista na čekanju
-  3. Skripte: `npm run db:info`, `npm run db:backup` (dev), `npm run db:restore` bez `--apply` (samo plan)
+- Posle plana i feature-a 13; spec: `context/features/14-zavrsni-audit.md`
+- Preduslov ispunjen (16.12.2026.): vlasnik je spojio `develop` u `master` (`7d7de01`, PR #25), deploy na Vercel-u je gotov
+- Provera živog sajta posle spajanja 13 (16.12.2026., spolja, samo čitanje):
+  1. `www` → preusmerava na adresu bez `www`
+  2. 200: `/`, `/blog`, `/portfolio` i tri kategorije, `/contact`, `/privacy`, `/terms`, `/dashboard`, `/dashboard/login`, `/dashboard/register`, `/sitemap.xml` (25 adresa), `/robots.txt` (zabranjuje samo `/api/`), `/opengraph-image`
+  3. 404: nepostojeća adresa i `/portfolio/xyz`; nepostojeći post 200 sa `noindex` (i za Googlebot user-agent)
+  4. `/api/posts`: 16 postova, polja `_id,title,description1,image,slug,createdAt`, bez `ownerId`; post `frontend-developer` i njegov API 200
+  5. bez prijave `?pending=1`, `?mine=1`, `POST`, `PUT`, `PATCH`, `DELETE` → 401
+  6. `/blog/frontend_developer` → 308 na `/blog/frontend-developer`
+  7. početna sadrži Neon, MongoDB, Supabase, Prisma, PostgreSQL i Docker
+  8. vreme: `/blog` 3,4 s prvi put, pa 1,5–1,8 s; ostale stranice 0,2–0,6 s
+- Odluka vlasnika (16.12.2026.): slike ostaju u bazi; za kartice bloga draža je opcija 2 (API ruta + `next/image`), opcija 1 (`thumbnail` u bazi) ostaje kao podsetnik. Vlasnik objavljuje otprilike jedan post na tri meseca. Opisi u feature fajlu 14 (tačka 8.3) i u `bitne-stvari.md`
+- Ograničenja: bez `npm audit fix`, bez instalacije i podizanja paketa, bez upisa u bilo koju bazu. Grana `feature/zavrsni-audit`; menja se samo dokumentacija
 - Vitest u ovom okruženju pada sa „Cannot read properties of undefined (reading 'config')" kad je cwd `d:\` (malo slovo); iz `D:\` prolazi — okruženje, ne kod
-- Nepostojeći post i dalje vraća status 200 (od ranije, za odluku vlasnika; nije deo ovog feature-a)
-- Pre izmene (12.12.2026.):
-  1. `npm audit --omit=dev`: 2 Critical (`mongodb` 4.17.2 → GHSA-qmhq-mh7j-xr7c i `mongoose` kao paket koji ga povlači; ranjivo `mongoose` 5.7.6–9.11.4). `npm view mongoose`: 9.13.4, `mongodb ~7.9`, `node >=20.19.0`. Lokalno Node 24.11.1, npm 11.6.2
-  2. MongoDB server na cluster-u (pročitano iz dev baze, `buildInfo`): 8.0.40. Driver 7.6–7.10 je testiran za server 4.4–9.0, Mongoose 9 za 6.x–8.x → podržano. Produkcija je na istom cluster-u
-  3. Pročitani vodiči Mongoose 7, 8, 9 i driver 5, 6, 7 (+ BSON 6/7, tabele kompatibilnosti). Kod ne koristi ništa uklonjeno: nema callback-a, `remove()`, `update()`, `count()`, `rawResult`, `overwrite`, `new`/`returnOriginal`, update pipeline-a, `ObjectId` bez `new`, SSL opcija ni `pre()` hook-ova. `findOneAndUpdate` u `PATCH` proverava samo `null`; filteri nikad nisu `null` (Mongoose 9 tada baca grešku); `updateOne` → `matchedCount`, skripte koriste `modifiedCount`/`deletedCount`/`insertedCount`, koji postoje od driver-a 5
-  4. `strictQuery`: od Mongoose 7 podrazumevano `false`; projekat ga eksplicitno postavlja na `true` (`db.js` i `scripts/lib/db-connection.mjs`), pa se ponašanje ne menja. Komentar u `db.js` pominje upozorenje iz Mongoose 6, kojeg u 9 nema
-  5. `mongoose` je u Next-ovoj ugrađenoj listi `serverExternalPackages` (docs Next 16), pa `next.config.js` ne treba menjati
-  6. EJSON: release notes BSON 6/7 ne navode promenu formata, ali to ne dokazuje da stari backup-i (bson 4) rade → posle upgrade-a `db:restore` bez `--apply` nad postojećim backup-om iz `backups/`
-- Odluke vlasnika (12.12.2026.):
-  1. Tehnologije: Neon na mesto MongoDB-a (id 5, u obe liste, kratak tekst ~2 reda); MongoDB samo u `technologiesTextBig`, odmah pre Firebase-a, dugačak tekst (~4 reda); Supabase, Prisma, PostgreSQL i Docker samo u `technologiesTextBig`, posle Hygraph (GraphQL), dugački tekstovi. Ikonice: `SiNeon`, `RiSupabaseLine`, `SiPrisma`, `SiPostgresql`, `TbBrandDocker` (sve postoje u `react-icons` 5.7.0). Tekstove napisao Claude Code, a vlasnik je posle sam izmenio `technologies.js`; njegova verzija je konačna i ne dira se
-  2. Komentar za `strictQuery` u `db.js` zamenjen: „keeps the behavior of Mongoose 6 (the default is false since Mongoose 7): fields that are not in the schema are removed from query filters"; podešavanje ostaje `true`
-- Implementacija (12.12.2026.):
-  1. `npm install mongoose@9.13.4 --save-exact` → `mongoose` 9.13.4, `mongodb` 7.9.1, `bson` 7.3.4; iz lock-a otišli opcioni `@aws-sdk`/`@smithy` paketi driver-a 4. Kod za bazu nije menjan osim komentara
-  2. `technologies.js`: 44 tehnologije (8 vidljivih + 36 `.extra`), novi id-jevi 204–208
-  3. `README.md`: Node.js 20.19 ili noviji (zahtev Mongoose 9 i driver-a 7); `project-overview.md` poglavlje 3: Mongoose 9
-- Provere (12.12.2026.):
-  1. `npm audit --omit=dev`: **0 vulnerabilities** (pre: 2 Critical). Ceo `npm audit`: 1 Critical (`cross-spawn` 7.0.6) i 1 Low (`minimatch` 11.0.9), oba samo iz `eslint` (dev), postojali i pre ove izmene (lock ih ne dira). Odluka vlasnika: `npm audit fix` (bez `--force`) u ovom feature-u → `cross-spawn` 7.1.2, `minimatch` 11.0.12, samo `package-lock.json`; ceo `npm audit`: **0 vulnerabilities**. Posle toga lint, testovi, Prettier, `sass:check`, build i `check:ssr` ponovo prolaze
-  2. Lint, 167 testova, Prettier, `sass:check` (31 par), build (mapa sajta pri build-u čita bazu) i `check:ssr` prolaze
-  3. Skripte na dev bazi: `db:info` (20 postova, 6 korisnika), `db:backup` (novi backup, isti EJSON format `$oid`/`$date`), `db:restore` bez `--apply` i nad starim backup-om iz 27.11. (bson 4) i nad novim — svi `_id` prepoznati, ništa upisano
-  4. Production server na dev bazi: `/`, `/blog`, post, `/sitemap.xml` (29 adresa), `/api/posts` (20, samo polja kartice), `/api/posts/[slug]` → 200; bez prijave `?pending=1`, `?mine=1`, `POST`, `PUT`, `PATCH`, `DELETE` → 401; log bez upozorenja i grešaka
-  5. Ceo krug kroz API sa privremenim test nalogom: registracija 201, isti nalog ponovo 409 sa porukom, prijava email-om, pravljenje 201 (čeka odobrenje), lista `mine` bez `ownerId`, izmena 200, post nije na javnom blogu, odobravanje kao običan korisnik 403, brisanje 200. Test nalog posle obrisan iz dev baze (opet 6 korisnika)
-  6. Za vlasnika u browser-u: Google login, admin odobravanje i lista na čekanju u dashboard-u, izgled tehnologija i „Show more". Vlasnik je posle provere pokrenuo `/feature complete` (12.12.2026.)
+- Testiranje:
+  1. sve komande iz Zavisnosti, Build i provere i Baza su pokrenute, a rezultati (brojevi, upozorenja) su u Notes
+  2. živi sajt proveren posle spajanja 13 u `master`
+  3. svaki nalaz ima mesto u kodu ili dokumentaciji i Severity
+- Provere (16.12.2026., grana `feature/zavrsni-audit`, Node 24.11.1, npm 11.6.2):
+  1. `npm audit` i `npm audit --omit=dev`: 0 vulnerabilities
+  2. `npm run lint` (oko 25 s), 167 testova u 18 fajlova, `format:check`, `sass:check` (31 par), `build` (Next 16.4.6, Turbopack, 23 stranice, bez ijednog upozorenja) i `check:ssr` prolaze
+  3. dev baza (`db:info` i čitanje indeksa): 20 postova, 6 korisnika, 7,8 MB podataka, 12,1 MB storage. Indeksi odgovaraju modelima: `posts` → `slug` unique, `ownerId`; `users` → `name` unique, `email` unique. Prva slika posta prosečno 211 KB (najviše 1,26 MB), obe slike prosečno 396 KB po postu (kao base64 tekst). Produkciona baza nije čitana (traži odobrenje vlasnika)
+  4. živi sajt, dodatno: `/blog` 2.133.090 B HTML-a (1.533.885 B sa gzip-om), TTFB oko 0,44 s, ukupno 1,7–2,1 s, a posle pauze 6,6 s (TTFB 2,6 s); `/api/posts` 1.020.569 B; početna 42 KB sa gzip-om, 0,3 s. `x-vercel-id: fra1::iad1` (funkcije rade u US East). TCP konekcija ka cluster-u iz Srbije oko 40 ms
+  5. Vercel Hobby, optimizacija slika (docs, 16.12.2026.): 5K transformacija, 300K cache read i 100K cache write mesečno (8 KB jedinice). Preko limita nove slike dobijaju 402, a već optimizovane rade dalje. Deploy ne poništava cache. GIF se ne optimizuje
+- Nalazi audita (16.12.2026.), po oblastima:
+  - **A. Bezbednost i podaci**
+    1. **Medium** — nema ograničenja broja postova po nalogu, a registracija je otvorena. Jedan post može imati oko 2,8 MB (dve slike po 1 MB kao base64), a M0 cluster od 512 MB dele produkcija i dev. Jedan nalog sa oko 180 postova na čekanju može da popuni cluster, a tada ni vlasnik ne može da upisuje (ponašanje M0 posle limita potvrditi u Atlas docs pri popravci). Gde: `POST /api/posts`, `api/auth/register`. Predlog: limit postova na čekanju po nalogu ne-admina (npr. 3), sa porukom koju vlasnik odobri
+    2. **Low** — nema security header-a osim HSTS-a (dolazi od Vercel-a): nema `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`/`frame-ancestors`, `Permissions-Policy`. Gde: `next.config.js` (nema `headers()`). Predlog: osnovni header-i u `headers()`; CSP posebno i oprezno (EmailJS, inline skripta `next-themes`)
+    3. **Low** — email se ne normalizuje: registracija čuva email kako je upisan (samo `trim`), a login traži tačno isti string, bez `trim`-a. Isti email sa drugačijim velikim slovima je drugi nalog, a prijava ne uspeva ako se slova razlikuju. Gde: `api/auth/register/route.js`, `authOptions.js`. Predlog: `trim` + mala slova na oba mesta, uz prethodnu proveru duplikata u bazama
+    4. **Low** — `/dashboard` bez prijave vraća 200, a na login se prelazi tek u browser-u (`DashboardClient.jsx`). Podaci ne cure (API vraća 401). Predlog: `redirect` na serveru u `page.jsx`, kao na stranici za prijavu
+    5. **Low** — `GET /api/posts` i `GET /api/posts/[slug]` vraćaju `content-type: text/plain` (`new NextResponse(JSON.stringify(...))`, `route.js:46`, `[slug]/route.js:32`). Predlog: `NextResponse.json`
+    6. **Info** — login nema ograničenje broja pokušaja; bcrypt usporava pogađanje. Predlog: ostaviti
+  - **B. Performanse**
+    7. **Medium** — `/blog` šalje 2,1 MB HTML-a, jer su base64 slike svih kartica u stranici; server odgovara za oko 0,44 s, a ostatak je prenos. Predlog: opcija 2 iz feature fajla 14 (tačka 8.3); po limitima iz Provere 5 staje u Hobby plan. GIF se tada ne umanjuje
+    8. **Medium** — Vercel funkcije rade u `iad1` (US East), a cluster je po odzivu verovatno u Evropi, pa svaki upit ka bazi prelazi Atlantik. Predlog: vlasnik u Atlas UI proveri region cluster-a; ako je Evropa, na Vercel-u podesiti Function Region na najbliži (npr. `fra1`), bez izmene koda
+    9. **Low** — nepostojeći post vraća 200 sa `noindex` (zbog `loading.jsx`). Predlog: ostaviti (detalji u feature fajlu 14, tačka 8.1)
+  - **C. Pravila projekta**
+    10. **Low** — `src/app/not-found.js` je ceo `'use client'` zbog brojača i preusmeravanja posle 60 s; tekst i slika mogu biti serverski, a brojač u posebnoj klijentskoj komponenti. Uvozi i `./globals.css`, koji je već u root layout-u. Izmena pomera kod uz komentar „// Time in seconds" → pitati
+    11. **Low** — `portfolio/[category]/JustLinks.jsx` je klijentski samo zbog `usePathname`, a kategorija je već u `params` stranice. Predlog: prop iz stranice, komponenta serverska
+    12. **Low** — preko 200 linija: `PostForm.jsx` (220), `Navbar.jsx` (214)
+    13. **Info** — postojeći inline stilovi: `contact/`, `privacy/` i `terms/loading.jsx` (i umesto `Spinner`-a imaju običan tekst), `LoginClient.jsx:35`, `DashboardClient.jsx:61`, `OwnPosts.jsx:24`, `ScrollButton.jsx:35`. Ostaju dok ih feature ne traži
+    14. **Info** — `ClickButton.jsx` ima `'use client'` bez hook-ova; bezopasno
+  - **D. Nekorišćeno**
+    15. **Info** — 6 fajlova u `public/` bez ijedne reference u kodu: `favico-logo-96-…ico`, `hero.svg`, `homePage/about/dark-…webp`, `logo-96-…png`, `small-logo-…-48.png`, `small-logo-….png`. U 12 su ostavljeni; mogu da se obrišu ako ih ne koristi nijedan drugi sajt
+    16. **Info** — sve komponente, `utils` fajlovi i paketi iz `dependencies` se koriste; env ključevi iz koda su svi u `.env.example`
+  - **E. Zavisnosti**
+    17. **Low** — novije verzije: patch/minor `next` i `eslint-config-next` 16.5.2 (sada 16.4.6), `mongoose` 9.13.6 (9.13.4), `eslint` 10.17.0, `eslint-config-prettier` 10.2.0, `prettier` 3.10.3, `sass` 1.109.0, `vitest` 5.1.2; major `@emailjs/browser` 5.0.3 (4.4.1), `bcryptjs` 3.0.3 (2.4.3). Predlog: poseban feature za patch/minor sa čitanjem release notes; major odvojeno, samo ako ima razloga
+    18. **Info** — `eslint-plugin-react`, `eslint-plugin-jsx-a11y` i `eslint-plugin-import` (iz `eslint-config-next`) i dalje ne navode ESLint 10 u `peerDependencies`; `react-hooks` navodi. Lint radi
+    19. **Low** — `package.json` nema `engines`, a README traži Node 20.19+. Predlog: `"engines": { "node": ">=20.19.0" }`
+  - **F. Dokumentacija i stvarno stanje**
+    20. **Low** — `project-overview.md`: (1) §5 navodi `src/context/ThemeContext.js` (obrisan u 07); (2) §5 `api/posts/[slug]/` „kasnije izmena i odobravanje" (urađeno); (3) §5 `PageComponents` ne pominje `dashboard/`; (4) §3 nema `next-themes` (tema); (5) §8 „ime potvrđuje `db:info` u feature-u 01, komentari u modelima pominju `jovicData`" → baze su `jovicData` i `jovicData-dev`; (6) §13 opisuje početno stanje (8 ključeva, upozorenje na Vercel-u, „tačna imena potvrđuje vlasnik u 00"), a sve je rešeno u 00–02
+    21. **Low** — `coding-standards.md`: `dashboard/page.jsx` „481 linija" (isečen u 06); stranice „se u feature-u 02 prebacuju" i „`TabTitle` se uklanja u feature-u 02" (urađeno)
+    22. **Low** — `AGENTS.md`: Lint „radi od feature-a 04; do tada `next lint` nema konfiguraciju" (zastarelo); u Commands nedostaju `npm run icons` i `db:migrate-02/05` (README ih ima)
+    23. **Low** — `README.md`: „Auth and post ownership" i „Post approval" ne pominju izmenu posta (samo vlasnik, ponovno odobrenje za ne-admina); u „Authentication" nema prijave email-om i lozinkom; link za NextAuth vodi na authjs.dev (v5), a projekat koristi v4 (next-auth.js.org)
+    24. **Info** — `bitne-stvari.md`: „`TabTitle` se briše", „`robots` blok se briše", „CORS header-i se uklanjaju" napisani su kao buduće radnje, a urađeni su. `.env.example` je usklađen sa kodom
+  - **G. Otvorene stavke iz History-ja**
+    25. **Info** — sve što je zapisano „za kasnije" je zatvoreno (glatko skrolovanje, poruke ispod formi, premeštanje `SlugCard`-a, serverske komponente početne, Preview i produkcioni postovi), osim nepostojećeg posta (nalaz 9). Nepotvrđeno: ponovna provera slike za deljenje na LinkedIn-u posle 11 (vlasnik)
+- Odluke vlasnika posle nalaza (16.12.2026.):
+  1. dokumentacija (nalazi 20–24) se ispravlja odmah, u ovom feature-u
+  2. ostalo se ne popravlja u 14; za popravke su napravljeni feature fajlovi, redom: `15-zastita-i-serverske-sitnice.md` (nalazi 1, 2, 4, 5, 19), `16-brzina-bloga.md` (7, 8, 9), `17-email-paketi-i-pravila.md` (3, 10, 11, 12, 15, 17)
+  3. odluke o nepostojećem postu (9) i o šest nekorišćenih slika (15) donose se kad dođu na red; tačne adrese i imena fajlova su u fajlovima 16 i 17
+- Ispravljena dokumentacija (16.12.2026.):
+  1. `project-overview.md`: §3 red za temu (`next-themes`); §5 bez `ThemeContext.js`, `[slug]` sa izmenom i odobravanjem, `PageComponents` sa dashboard-om, red za ostale `utils` fajlove; §8 imena baza `jovicData` i `jovicData-dev`; §13 uvod opisuje sadašnje stanje umesto početnog; §15 red „Posle audita" (15, 16, 17)
+  2. `coding-standards.md`: bez „481 linija"; prebacivanje stranica i uklanjanje `TabTitle` u prošlom vremenu
+  3. `AGENTS.md`: Lint bez zastarele napomene; dodate komande za migracije i `npm run icons`
+  4. `README.md`: NextAuth v4 sa linkom na next-auth.js.org, CredentialsProvider (email i lozinka), izmena posta u „Auth and post ownership" i nova stavka 4 u „Post approval" (samo vlasnik menja, ponovno odobrenje, mejl i pri izmeni)
+  5. `bitne-stvari.md`: `TabTitle`, `robots` blok i CORS u prošlom vremenu
+  6. nalazi audita kopirani u feature fajl 14 (poglavlje Nalazi), jer se Notes menjaju pri učitavanju sledećeg feature-a
 
 ## History
 
@@ -177,3 +226,11 @@ Paket za rad sa bazom prešao je na aktuelnu major verziju, zajedno sa novim dri
 Na dev bazi su proverene sve komande za bazu. Vraćanje rezervne kopije u probnom režimu ispravno čita i stari backup napravljen pre izmene, a novi backup ima isti format. Na production serveru sa dev bazom rade početna, blog, post i mapa sajta, a svaka izmena bez prijave se odbija. Kroz API je sa privremenim test nalogom prošao ceo krug: registracija, poruka za zauzet nalog, prijava, pravljenje, izmena i brisanje posta, uz odbijeno odobravanje od običnog korisnika. Test nalog je posle obrisan. Vlasnik je u browser-u proverio prijavu preko Google-a i odobravanje.
 
 Na početnu su dodate nove tehnologije. Neon je među osam vidljivih, na mestu MongoDB-a, koji je zajedno sa Supabase-om, Prisma-om, PostgreSQL-om i Docker-om među tehnologijama koje se vide posle klika na dugme za prikaz više, pa ih je sada ukupno 44. Vlasnik je posle sam doradio tekstove. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze.
+
+### Wednesday, 16.12.2026. | 17:48 — Završni audit
+
+Posle puštanja nove verzije paketa za bazu u produkciju urađen je završni audit celog projekta, po uzoru na prvi audit sa početka rada. Audit je samo čitao i proveravao, bez izmene koda, paketa i baze. Živi sajt radi sa novom verzijom paketa: sve javne stranice, blog, post, mapa sajta i preusmeravanja starih adresa, a svaka izmena bez prijave se odbija. Provera zavisnosti ne prijavljuje nijedan propust, a lint, svi testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze, pri čemu build nema nijedno upozorenje. Dev baza zauzima mali deo prostora, a njeni indeksi odgovaraju modelima.
+
+Nijedan nalaz nije Critical ni High. Najvažniji su tri Medium nalaza. Broj postova po nalogu nije ograničen, pa bi jedan nalog mogao da popuni zajedničku bazu. Stranica bloga šalje oko 2 MB, jer su slike svih kartica ugrađene u nju. Funkcije sajta rade u SAD, a baza je verovatno u Evropi. Ostali nalazi su sitni: preusmeravanje sa dashboard-a tek u browser-u, način na koji API označava svoje odgovore, nedostatak osnovnih bezbednosnih header-a, email koji razlikuje velika i mala slova, novije verzije paketa, dve komponente koje mogu da budu serverske, dve preko 200 linija i šest nekorišćenih slika. Nepostojeći post i dalje vraća status kao da stranica postoji, ali je skriven od pretraživača.
+
+Po odluci vlasnika, dokumentacija je odmah usklađena sa stvarnim stanjem projekta, a za ostale nalaze su napravljena tri nova feature-a, redom: zaštita i serverske sitnice, brzina bloga, pa email, paketi i pravila projekta. Slike ostaju u bazi, a za kartice bloga vlasnik je izabrao rešenje u kome ih sajt umanjuje pri prikazu. Druga opcija ostaje zapisana kao podsetnik. O nepostojećem postu i nekorišćenim slikama vlasnik odlučuje kad ti feature-i dođu na red. Nalazi su sačuvani i u opisu ovog feature-a, da ostanu i posle učitavanja sledećeg.

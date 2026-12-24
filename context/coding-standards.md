@@ -15,15 +15,15 @@
 - Extract reusable logic into custom hooks
 - DRY: Extract reusable code into smaller components when you can
 - Try keep components smaller than 150, max 200 lines. When not sure ask me. You shouldn't force it, but rather tear it where it makes sense
-- Postojeće velike komponente (npr. `src/app/dashboard/page.jsx`, 481 linija) se ne razbijaju same od sebe; nova funkcionalnost ide u nove, posebne komponente. Ako izdvajanje postojećeg koda znači premeštanje komentara → pitati
+- Postojeće velike komponente se ne razbijaju same od sebe (dashboard je isečen u feature-u 06, po odluci vlasnika); nova funkcionalnost ide u nove, posebne komponente. Ako izdvajanje postojećeg koda znači premeštanje komentara → pitati
 
 ## Next.js
 
 - Server components by default
 - Only use `'use client'` when needed (interactivity, hooks, browser APIs)
 - **Pravilo vlasnika (za sve novo i izmenjeno):** sve što može da bude serversko je serversko. Ono što mora da bude klijentsko ide u posebnu komponentu sa `'use client'`, koja se uvozi u serversku komponentu (stranicu ili layout). `page.jsx` i `layout.jsx` su serverski, da bi mogli da izvezu `metadata`
-- Postojeće klijentske stranice (`dashboard`, `dashboard/(auth)/login`, `dashboard/(auth)/register`) se u feature-u 02 prebacuju na ovaj obrazac: `page.jsx` postaje serverski, a sadašnji kod prelazi doslovno, sa svim komentarima, u klijentsku komponentu pored nje (npr. `DashboardClient.jsx`)
-- Naslov taba se postavlja isključivo preko `metadata` (`TabTitle` se uklanja u feature-u 02)
+- Klijentske stranice (`dashboard`, `dashboard/(auth)/login`, `dashboard/(auth)/register`) su u feature-u 02 prebačene na ovaj obrazac: `page.jsx` je serverski, a kod koji mora da bude klijentski je u komponenti pored nje (npr. `DashboardClient.jsx`)
+- Naslov taba se postavlja isključivo preko `metadata` (`TabTitle` je uklonjen u feature-u 02)
 - Projekat koristi **Route Handlers** (`src/app/api/...`) za blog i auth, a dashboard ih zove preko `fetch` + SWR. Taj obrazac ostaje; Server Actions se ne uvode ako ih feature ne traži
 - Server stranice čitaju podatke direktno iz baze preko funkcija u `src/utils/` (od feature-a 10), ne preko HTTP-a ka sopstvenom API-ju
 - Od feature-a 04 (Next 16): `params` i `searchParams` su Promise — uvek `await params`
