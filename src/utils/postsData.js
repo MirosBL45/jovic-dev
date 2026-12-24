@@ -6,6 +6,7 @@ import Post from "@/models/Post";
 import {
   PENDING_POSTS_FILTER,
   PUBLIC_POSTS_FILTER,
+  ownPendingPostsFilter,
   ownPostsFilter,
   publicPostFilter,
 } from "@/utils/postApproval";
@@ -43,6 +44,16 @@ export function getOwnPosts(ownerId) {
 
 export function getPendingPosts() {
   return findPosts(PENDING_POSTS_FILTER, FULL_POST_FIELDS);
+}
+
+// How many posts await approval: of this owner and of all accounts together.
+export async function countPendingPosts(ownerId) {
+  await connectToDB();
+  const [own, total] = await Promise.all([
+    Post.countDocuments(ownPendingPostsFilter(ownerId)),
+    Post.countDocuments(PENDING_POSTS_FILTER),
+  ]);
+  return { own, total };
 }
 
 // cache: generateMetadata and the page read the same post once per request

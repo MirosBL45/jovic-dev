@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { MESSAGES } from "./messages";
 import {
+  MAX_OWN_PENDING_POSTS,
+  MAX_TOTAL_PENDING_POSTS,
   canApprovePosts,
   canCreatePost,
   canDeletePost,
   canEditPost,
   canListOwnPosts,
   getOwnerId,
+  getPendingLimitError,
   isApprovedOnCreate,
   isApprovedOnUpdate,
 } from "./postPermissions";
@@ -130,6 +134,54 @@ describe("isApprovedOnCreate", () => {
   it("is false for a post of anyone else", () => {
     expect(isApprovedOnCreate(sessionOf("credentials:1"), ADMIN_ID)).toBe(false);
     expect(isApprovedOnCreate(sessionOf(ADMIN_ID), undefined)).toBe(false);
+  });
+});
+
+describe("getPendingLimitError", () => {
+  const user = sessionOf("credentials:1");
+  const belowOwn = MAX_OWN_PENDING_POSTS - 1;
+  const belowTotal = MAX_TOTAL_PENDING_POSTS - 1;
+
+  it("allows a user below both limits", () => {
+    expect(getPendingLimitError(user, ADMIN_ID, { own: 0, total: 0 })).toBeNull();
+    expect(getPendingLimitError(user, ADMIN_ID, { own: belowOwn, total: belowTotal })).toBeNull();
+  });
+
+  it("stops a user at or over the limit per account", () => {
+    for (const own of [MAX_OWN_PENDING_POSTS, MAX_OWN_PENDING_POSTS + 1]) {
+      expect(getPendingLimitError(user, ADMIN_ID, { own, total: own })).toBe(
+        MESSAGES.OWN_PENDING_LIMIT
+      );
+    }
+  });
+
+  it("stops a user at the limit for all accounts", () => {
+    expect(getPendingLimitError(user, ADMIN_ID, { own: 0, total: MAX_TOTAL_PENDING_POSTS })).toBe(
+      MESSAGES.TOTAL_PENDING_LIMIT
+    );
+  });
+
+  it("the own limit wins, because the user can do something about it", () => {
+    const counts = { own: MAX_OWN_PENDING_POSTS, total: MAX_TOTAL_PENDING_POSTS };
+    expect(getPendingLimitError(user, ADMIN_ID, counts)).toBe(MESSAGES.OWN_PENDING_LIMIT);
+  });
+
+  it("never stops the admin", () => {
+    expect(
+      getPendingLimitError(sessionOf(ADMIN_ID), ADMIN_ID, { own: 100, total: 100 })
+    ).toBeNull();
+  });
+
+  it("limits a missing session and a missing ADMIN_ID like any other user", () => {
+    const counts = { own: MAX_OWN_PENDING_POSTS, total: MAX_OWN_PENDING_POSTS };
+    expect(getPendingLimitError(null, ADMIN_ID, counts)).toBe(MESSAGES.OWN_PENDING_LIMIT);
+    expect(getPendingLimitError(sessionOf(ADMIN_ID), undefined, counts)).toBe(
+      MESSAGES.OWN_PENDING_LIMIT
+    );
+  });
+
+  it("the message names the real limit", () => {
+    expect(MESSAGES.OWN_PENDING_LIMIT).toContain(` ${MAX_OWN_PENDING_POSTS} posts `);
   });
 });
 

@@ -27,8 +27,8 @@ Prva popravka posle završnog audita (14). Ograničava se broj postova na čekan
 1. Koliko postova na čekanju sme jedan nalog da ima (predlog: 3)?
 2. Tačan tekst poruke kad je limit dostignut (Claude Code predlaže, vlasnik odobrava) i status odgovora.
 3. Da li uvesti i ukupan limit postova na čekanju za sve naloge zajedno (npr. 30), jer jedan čovek može da napravi više naloga?
-4. Da li se sajt negde ugrađuje u `iframe` (zbog `X-Frame-Options`)?
-5. CSP (`Content-Security-Policy`): ne uvodi se u ovom feature-u, osim ako vlasnik to izričito traži (traži dozvole za EmailJS i inline skriptu `next-themes`, pa je to poseban posao).
+4. Da li se sajt negde ugrađuje u `iframe` (zbog `X-Frame-Options`)? Objasiti o čemu je reč i na šta se konkretno misli i dati primer
+5. CSP (`Content-Security-Policy`): ne uvodi se u ovom feature-u, osim ako vlasnik to izričito traži (traži dozvole za EmailJS i inline skriptu `next-themes`, pa je to poseban posao). Objasiti o čemu je reč i na šta se konkretno misli i dati primer
 
 ## Napomene
 
@@ -48,4 +48,4 @@ Prva popravka posle završnog audita (14). Ograničava se broj postova na čekan
 - @context/project-overview.md
 - @context/coding-standards.md
 - @context/current-feature.md (History)
-- @context/features/14-zavrsni-audit.md
+- @context/features/14-zavrsni-audit-done.md

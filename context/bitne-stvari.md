@@ -9,8 +9,10 @@ Ovde idu samo ultrakratke teze — jedna odluka ili savet po redu, bez objašnja
 - Postovi vlasnika se objavljuju odmah; svi ostali čekaju odobrenje
 - Izmena posta ne-admina ponovo čeka odobrenje; do odobrenja post nije na javnom blogu
 - Neodobren post se briše — nema statusa „odbijeno"
+- Limit postova na čekanju: 3 po nalogu, 30 ukupno; admin bez limita
 - Registracija: ime 3–35, lozinka 10–72 karaktera
 - Admin sekcija je na vrhu dashboard-a, iznad forme; ceo post se vidi proširivanjem kartice („Show full post")
+- Greške u dashboard-u se prikazuju u prozoru preko forme, sa dugmetom „All right"
 - Vlasnik posta = `ownerId` (provider + ID naloga), nikad ime ni email
 - Admin = `ADMIN_ID` iz env-a (Google nalog vlasnika)
 - Admin ne menja tuđe postove — samo odobrava ili briše
@@ -66,5 +68,7 @@ Ovde idu samo ultrakratke teze — jedna odluka ili savet po redu, bez objašnja
 ## Ostalo
 
 - CORS header-i na `/api` su uklonjeni — nijedan drugi sajt ne čita API
+- Sajt se nigde ne prikazuje u `iframe`-u (`X-Frame-Options: DENY`)
+- Node 24 (`engines` u `package.json` ima prednost nad podešavanjem na Vercel-u)
 - next-auth ostaje v4 (podržava Next 16 i React 19)
 - Sajt je na engleskom; komunikacija sa vlasnikom na srpskom
