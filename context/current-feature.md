@@ -1,4 +1,4 @@
-# Current Feature: 13 — Mongoose major verzija i tehnologije
+# Current Feature: 15 — Zaštita i serverske sitnice
 
 ## Status
 
@@ -10,51 +10,66 @@ Completed
 
 <!-- Goals & requirements -->
 
-- **Podsetnik za tehnologije (na početku feature-a)**: podsetiti vlasnika da doda još tehnologija na početnu. Vlasnik ih piše u chat-u ili ih sam dodaje u `src/utils/allData/technologies.js`. Nova tehnologija ide u `technologiesTextBig`; u obe liste (na istom mestu) samo ako treba da bude vidljiva pre „Show more". Ikonice su iz `react-icons` — pre dodavanja proveriti da ikonica postoji u instaliranoj verziji
-- **Mongoose na aktuelnu major verziju**: `mongoose` 6.13.14 → najnovija 9.x (10.12.2026. to je 9.13.4, sa `mongodb` ~7.9 i `node >= 20.19.0`; Vercel je na Node 24). Cilj: `npm audit --omit=dev` više ne prijavljuje GHSA-qmhq-mh7j-xr7c (Critical, `mongodb >=3.3.3 <7.8.0`)
-  - Pre izmene pročitati zvanične vodiče za prelazak na Mongoose 7, 8 i 9 i za MongoDB Node.js driver 5, 6 i 7 (Context7 / mongoosejs.com), pa vlasniku navesti šta pogađa projekat; ako nešto menja ponašanje → pitati
-  - Proveriti sva mesta sa Mongoose-om: `src/utils/db.js` (`strictQuery`, `connect`, keš konekcije), `src/models/Post.js` i `User.js`, `src/utils/postsData.js`, `src/app/sitemap.js`, `src/app/api/posts/route.js`, `src/app/api/posts/[slug]/route.js` (`findOne`, `findOneAndUpdate`, `updateOne`, `deleteOne`, `select`, `lean`), `src/app/api/auth/register/route.js` (`save`, greška 11000), `src/utils/authOptions.js` i skripte u `scripts/` (`lib/db-connection.mjs`, `backup-db.mjs`, `restore-db.mjs`, `db-info.mjs`, migracije)
-  - Komentar u `src/utils/db.js` o `strictQuery` („the default of Mongoose 6 … Mongoose 7") posle prelaska možda više nije tačan → pitati vlasnika pre izmene
-  - Bez `npm audit fix --force`; tačna verzija u `package.json`
-- Vitest za nove funkcije sa logikom; postojeći testovi za `db.js` i `postsData.js` prolaze
-- `npm run lint`, `npm run test`, `npm run build`, `npm run sass:check`, `npm run check:ssr` prolaze
+- **Limit postova na čekanju** (nalaz 1, Medium):
+  1. `POST /api/posts`: nalog koji nije admin, a već ima N postova sa `approved: false`, dobija grešku i post se ne upisuje; admin nema limit
+  2. pravilo je čista funkcija u `src/utils/postPermissions.js` (ili novom fajlu pored njega), sa testovima; brojanje je `countDocuments` po `ownerId` i `approved: false`
+  3. dashboard prikazuje poruku servera kao i ostale greške forme (postojeći `readErrorMessage` i `Popup`)
+  4. ponašanje M0 cluster-a kad se popuni proveriti u Atlas dokumentaciji i zapisati u Notes
+- **`/dashboard` bez prijave** (nalaz 4, Low): server preusmerava na `/dashboard/login`, status 307. Preusmeravanje u `DashboardClient.jsx` ostaje, za istek sesije dok je stranica otvorena
+- **JSON `content-type`** (nalaz 5, Low): `GET /api/posts` i `GET /api/posts/[slug]` koriste `NextResponse.json(...)`; telo odgovora ostaje isto
+- **`engines`** (nalaz 19, Low): `"engines": { "node": "24.x" }` u `package.json` (spec je tražio `>=20.19.0`, ali bi to na Vercel-u izabralo Node 26)
+- **Security header-i** (nalaz 2, Low): `headers()` za sve rute, u objektu koji `next.config.js` izvozi:
+  1. `X-Content-Type-Options: nosniff`
+  2. `Referrer-Policy: strict-origin-when-cross-origin`
+  3. `X-Frame-Options: DENY` (ili `SAMEORIGIN`)
+  4. `Permissions-Policy` koji gasi kameru, mikrofon i lokaciju
 
 ## Notes
 
 <!-- Any extra notes -->
 
-- Posle plana (12 je bio poslednji iz plana). Pre početka proći kroz History i proveriti stanje; ništa van liste iz Goals bez pitanja
-- Stanje (12.12.2026.): `package.json` ima `mongoose` 6.13.14 (tačna verzija) i `next` 16.4.6
-- Posle 12: `mongoose@6.13.14` je zatvorio tri advisory-ja za sam Mongoose (GHSA-rxm2-55pg-68q6, GHSA-25v4-hrwm-qj9f, GHSA-5554-xpxf-j3jr). Ostaje samo advisory za driver, koji Mongoose 6 donosi kao `mongodb@4.17.2` (`npm audit --omit=dev`: 2 Critical, oba zbog istog advisory-ja)
-- Atlas M0 cluster: proveriti da li je verzija MongoDB servera podržana novim driver-om (Atlas UI → cluster → verzija)
-- Baza se ovim ne migrira; ako vodič traži izmenu postojećih dokumenata → backup produkcije, proba na dev bazi, pa produkcija uz odobrenje vlasnika
-- Testiranje:
-  1. `npm audit --omit=dev` pre i posle; brojevi u Notes i History
-  2. Ručno lokalno, na dev bazi: blog lista i post, nepostojeći post, mapa sajta, login obe vrste, registracija (i zauzet email/ime), dashboard: pravljenje, izmena, brisanje, odobravanje (admin), lista na čekanju
-  3. Skripte: `npm run db:info`, `npm run db:backup` (dev), `npm run db:restore` bez `--apply` (samo plan)
+- Prva popravka posle audita 14; spec: `context/features/15-zastita-i-serverske-sitnice.md`, nalazi: `context/features/14-zavrsni-audit-done.md` (brojevi 1, 2, 4, 5 i 19)
+- Otvoreno za potvrdu na startu (odgovori idu ovde, kao Odluke vlasnika):
+  1. koliko postova na čekanju sme jedan nalog da ima (predlog: 3)
+  2. tekst poruke i status kad je limit dostignut (429 ili 403)
+  3. ukupan limit postova na čekanju za sve naloge zajedno (npr. 30), da ili ne
+  4. da li se sajt negde ugrađuje u `iframe` (`X-Frame-Options`); vlasnik traži objašnjenje sa primerom
+  5. CSP se ne uvodi, osim ako vlasnik to izričito traži; vlasnik traži objašnjenje sa primerom
+  6. način preusmeravanja sa `/dashboard` (vidi „Uočeno pri učitavanju")
+  7. vrednost za `engines` (vidi „Provereno u dokumentaciji", stavka 1)
+- Provereno u dokumentaciji (24.12.2026.):
+  1. Vercel: `engines.node` ima prednost nad verzijom iz Project Settings, a `>=` bira najnoviju podržanu. `>=20.19.0` bi zato prebacio sajt sa Node 24 na 26; `24.x` zadržava 24
+  2. Atlas: na M0 je 512 MB tvrd limit, ne može da se pređe; računaju se nekompresovani dokumenti i indeksi, zajedno za sve baze na cluster-u. Za Flex cluster upis preko limita vraća grešku 8000 („you are over your space quota"); za M0 tekst greške nije posebno naveden
+  3. Next: strogi CSP sa nonce-om traži da se sve stranice prave pri svakoj poseti, pa bi početna i portfolio prestali da budu unapred napravljeni
+- Uočeno pri učitavanju (24.12.2026.), sukob u spec-u: `redirect` u `dashboard/page.jsx` neće dati 307. `src/app/dashboard/loading.jsx` i `src/app/loading.jsx` pokreću streaming, pa je status 200 već poslat, a Next preusmerava u browser-u, meta tag-om (Next docs: `streaming.md`, `loading.md`, isti uzrok kao nalaz 9). Opcije:
+  1. `redirect` u `page.jsx`, status ostaje 200; najmanja izmena, radi i bez JavaScript-a
+  2. pravi 307 kroz `src/proxy.js` (Next 16 naziv za middleware), samo za `/dashboard`; nov fajl, provera pre iscrtavanja
+- Odluke vlasnika (24.12.2026.):
+  1. limit po nalogu: 3 posta na čekanju
+  2. status 403, tekst: „You already have 3 posts awaiting approval. Delete one or wait for approval before adding a new one."
+  3. ukupan limit za sve naloge: 30, status 403, tekst mora da kaže razlog: „There are too many posts awaiting approval right now. Please try again later."
+  4. sajt se nigde ne prikazuje u `iframe`-u → `X-Frame-Options: DENY`
+  5. CSP: vlasnik je tražio dodatno objašnjenje; dok ne odluči drugačije, ostaje van ovog feature-a
+  6. `/dashboard` bez prijave: nov `src/proxy.js` sa pravim 307, a `dashboard/page.jsx` se ne menja
+  7. `engines`: `"node": "24.x"` umesto `>=20.19.0`
+- Urađeno (24.12.2026.):
+  1. `getPendingLimitError` i oba limita u `postPermissions.js`, `ownPendingPostsFilter` u `postApproval.js`, `countPendingPosts` u `postsData.js`, dve poruke u `messages.js`; `POST /api/posts` ih poziva posle validacije
+  2. čekanje se broji sa `approved: { $ne: true }`, isto kao lista postova na čekanju, a ne sa `approved: false`
+  3. `src/proxy.js` (`getToken` iz `next-auth/jwt`), samo za `/dashboard`
+  4. `NextResponse.json` u oba `GET`-a; četiri header-a u `next.config.js`; `engines` u `package.json` i `package-lock.json`; README, `project-overview.md` i `bitne-stvari.md` usklađeni
+- Poznato ograničenje: broj se čita pre upisa, pa više zahteva poslatih u istom trenutku može da pređe limit; kad su upisani, sledeći se odbijaju
+- Provere (24.12.2026.): `lint`, 179 testova u 19 fajlova, `format:check`, `build` i `check:ssr` prolaze. Production server na dev bazi, privremeni test nalog (obrisan, baza ista kao pre: 20 postova, 6 korisnika): `/dashboard` bez prijave i sa lažnim cookie-jem 307 na login, sa prijavom 200; 4. post 403, posle brisanja jednog opet 201; 30. ukupno 201, a 31. 403; `application/json` na oba `GET`-a; header-i na `/`, `/blog`, `/api/posts`, `/dashboard/login` i `/icon.png`; redirect starog slug-a 308
+- Review (24.12.2026.), headless Chrome na dev bazi: poruka o limitu se vidi u prozoru preko forme (postojeći `Popup`, ne ispod forme), forma ostaje popunjena, u bazi su samo 3 posta; link „Dashboard" sa bloga vodi na login bez prijave, a na dashboard posle prijave u drugom tabu, iako ga Next učitava unapred. `sass:check` prolazi
+- Uočeno u review-u, nije iz ovog feature-a: ako je cookie ispravan, a browser ne dobije sesiju (`/api/auth/session` ne odgovori), dashboard i login se naizmenično otvaraju. `proxy.js` tu propušta zahtev, a preusmeravaju `DashboardClient.jsx` i `login/page.jsx`. Izazvano samo veštački. Dodato u feature fajl 17 (zahtev 5)
+- Vlasnik je u browser-u proverio (24.12.2026.): admin bez limita, prijava preko Google-a i odjava rade. Poruka u prozoru preko forme, sa dugmetom „All right", ostaje takva (odluka vlasnika)
+- Bez promene šeme baze i bez migracije. Zakomentarisani kod u `next.config.js` se ne dira
+- Pre koda pročitati: Next 16 `headers()` i `redirect` (`node_modules/next/dist/docs/`), Mongoose `countDocuments`, Vercel `engines`
 - Vitest u ovom okruženju pada sa „Cannot read properties of undefined (reading 'config')" kad je cwd `d:\` (malo slovo); iz `D:\` prolazi — okruženje, ne kod
-- Nepostojeći post i dalje vraća status 200 (od ranije, za odluku vlasnika; nije deo ovog feature-a)
-- Pre izmene (12.12.2026.):
-  1. `npm audit --omit=dev`: 2 Critical (`mongodb` 4.17.2 → GHSA-qmhq-mh7j-xr7c i `mongoose` kao paket koji ga povlači; ranjivo `mongoose` 5.7.6–9.11.4). `npm view mongoose`: 9.13.4, `mongodb ~7.9`, `node >=20.19.0`. Lokalno Node 24.11.1, npm 11.6.2
-  2. MongoDB server na cluster-u (pročitano iz dev baze, `buildInfo`): 8.0.40. Driver 7.6–7.10 je testiran za server 4.4–9.0, Mongoose 9 za 6.x–8.x → podržano. Produkcija je na istom cluster-u
-  3. Pročitani vodiči Mongoose 7, 8, 9 i driver 5, 6, 7 (+ BSON 6/7, tabele kompatibilnosti). Kod ne koristi ništa uklonjeno: nema callback-a, `remove()`, `update()`, `count()`, `rawResult`, `overwrite`, `new`/`returnOriginal`, update pipeline-a, `ObjectId` bez `new`, SSL opcija ni `pre()` hook-ova. `findOneAndUpdate` u `PATCH` proverava samo `null`; filteri nikad nisu `null` (Mongoose 9 tada baca grešku); `updateOne` → `matchedCount`, skripte koriste `modifiedCount`/`deletedCount`/`insertedCount`, koji postoje od driver-a 5
-  4. `strictQuery`: od Mongoose 7 podrazumevano `false`; projekat ga eksplicitno postavlja na `true` (`db.js` i `scripts/lib/db-connection.mjs`), pa se ponašanje ne menja. Komentar u `db.js` pominje upozorenje iz Mongoose 6, kojeg u 9 nema
-  5. `mongoose` je u Next-ovoj ugrađenoj listi `serverExternalPackages` (docs Next 16), pa `next.config.js` ne treba menjati
-  6. EJSON: release notes BSON 6/7 ne navode promenu formata, ali to ne dokazuje da stari backup-i (bson 4) rade → posle upgrade-a `db:restore` bez `--apply` nad postojećim backup-om iz `backups/`
-- Odluke vlasnika (12.12.2026.):
-  1. Tehnologije: Neon na mesto MongoDB-a (id 5, u obe liste, kratak tekst ~2 reda); MongoDB samo u `technologiesTextBig`, odmah pre Firebase-a, dugačak tekst (~4 reda); Supabase, Prisma, PostgreSQL i Docker samo u `technologiesTextBig`, posle Hygraph (GraphQL), dugački tekstovi. Ikonice: `SiNeon`, `RiSupabaseLine`, `SiPrisma`, `SiPostgresql`, `TbBrandDocker` (sve postoje u `react-icons` 5.7.0). Tekstove napisao Claude Code, a vlasnik je posle sam izmenio `technologies.js`; njegova verzija je konačna i ne dira se
-  2. Komentar za `strictQuery` u `db.js` zamenjen: „keeps the behavior of Mongoose 6 (the default is false since Mongoose 7): fields that are not in the schema are removed from query filters"; podešavanje ostaje `true`
-- Implementacija (12.12.2026.):
-  1. `npm install mongoose@9.13.4 --save-exact` → `mongoose` 9.13.4, `mongodb` 7.9.1, `bson` 7.3.4; iz lock-a otišli opcioni `@aws-sdk`/`@smithy` paketi driver-a 4. Kod za bazu nije menjan osim komentara
-  2. `technologies.js`: 44 tehnologije (8 vidljivih + 36 `.extra`), novi id-jevi 204–208
-  3. `README.md`: Node.js 20.19 ili noviji (zahtev Mongoose 9 i driver-a 7); `project-overview.md` poglavlje 3: Mongoose 9
-- Provere (12.12.2026.):
-  1. `npm audit --omit=dev`: **0 vulnerabilities** (pre: 2 Critical). Ceo `npm audit`: 1 Critical (`cross-spawn` 7.0.6) i 1 Low (`minimatch` 11.0.9), oba samo iz `eslint` (dev), postojali i pre ove izmene (lock ih ne dira). Odluka vlasnika: `npm audit fix` (bez `--force`) u ovom feature-u → `cross-spawn` 7.1.2, `minimatch` 11.0.12, samo `package-lock.json`; ceo `npm audit`: **0 vulnerabilities**. Posle toga lint, testovi, Prettier, `sass:check`, build i `check:ssr` ponovo prolaze
-  2. Lint, 167 testova, Prettier, `sass:check` (31 par), build (mapa sajta pri build-u čita bazu) i `check:ssr` prolaze
-  3. Skripte na dev bazi: `db:info` (20 postova, 6 korisnika), `db:backup` (novi backup, isti EJSON format `$oid`/`$date`), `db:restore` bez `--apply` i nad starim backup-om iz 27.11. (bson 4) i nad novim — svi `_id` prepoznati, ništa upisano
-  4. Production server na dev bazi: `/`, `/blog`, post, `/sitemap.xml` (29 adresa), `/api/posts` (20, samo polja kartice), `/api/posts/[slug]` → 200; bez prijave `?pending=1`, `?mine=1`, `POST`, `PUT`, `PATCH`, `DELETE` → 401; log bez upozorenja i grešaka
-  5. Ceo krug kroz API sa privremenim test nalogom: registracija 201, isti nalog ponovo 409 sa porukom, prijava email-om, pravljenje 201 (čeka odobrenje), lista `mine` bez `ownerId`, izmena 200, post nije na javnom blogu, odobravanje kao običan korisnik 403, brisanje 200. Test nalog posle obrisan iz dev baze (opet 6 korisnika)
-  6. Za vlasnika u browser-u: Google login, admin odobravanje i lista na čekanju u dashboard-u, izgled tehnologija i „Show more". Vlasnik je posle provere pokrenuo `/feature complete` (12.12.2026.)
+- Testiranje:
+  1. Vitest za pravilo limita: ispod limita, na limitu, admin bez limita, nalog bez sesije
+  2. ručno na dev bazi: test nalog pravi postove do limita, sledeći dobija poruku; admin pravi post bez limita; posle brisanja posta na čekanju opet može nov
+  3. `curl`: `/dashboard` bez prijave → 307 ka `/dashboard/login` (zavisi od izabrane opcije preusmeravanja); `GET /api/posts` → `content-type: application/json`; security header-i na `/`, `/blog` i `/api/posts`; dashboard i blog i dalje rade
+  4. `npm run lint`, `npm run test`, `npm run build`, `npm run check:ssr` prolaze; `npm run sass:check` ako se menjaju stilovi
 
 ## History
 
@@ -177,3 +192,19 @@ Paket za rad sa bazom prešao je na aktuelnu major verziju, zajedno sa novim dri
 Na dev bazi su proverene sve komande za bazu. Vraćanje rezervne kopije u probnom režimu ispravno čita i stari backup napravljen pre izmene, a novi backup ima isti format. Na production serveru sa dev bazom rade početna, blog, post i mapa sajta, a svaka izmena bez prijave se odbija. Kroz API je sa privremenim test nalogom prošao ceo krug: registracija, poruka za zauzet nalog, prijava, pravljenje, izmena i brisanje posta, uz odbijeno odobravanje od običnog korisnika. Test nalog je posle obrisan. Vlasnik je u browser-u proverio prijavu preko Google-a i odobravanje.
 
 Na početnu su dodate nove tehnologije. Neon je među osam vidljivih, na mestu MongoDB-a, koji je zajedno sa Supabase-om, Prisma-om, PostgreSQL-om i Docker-om među tehnologijama koje se vide posle klika na dugme za prikaz više, pa ih je sada ukupno 44. Vlasnik je posle sam doradio tekstove. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze.
+
+### Wednesday, 16.12.2026. | 17:48 — Završni audit
+
+Posle puštanja nove verzije paketa za bazu u produkciju urađen je završni audit celog projekta, po uzoru na prvi audit sa početka rada. Audit je samo čitao i proveravao, bez izmene koda, paketa i baze. Živi sajt radi sa novom verzijom paketa: sve javne stranice, blog, post, mapa sajta i preusmeravanja starih adresa, a svaka izmena bez prijave se odbija. Provera zavisnosti ne prijavljuje nijedan propust, a lint, svi testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze, pri čemu build nema nijedno upozorenje. Dev baza zauzima mali deo prostora, a njeni indeksi odgovaraju modelima.
+
+Nijedan nalaz nije Critical ni High. Najvažniji su tri Medium nalaza. Broj postova po nalogu nije ograničen, pa bi jedan nalog mogao da popuni zajedničku bazu. Stranica bloga šalje oko 2 MB, jer su slike svih kartica ugrađene u nju. Funkcije sajta rade u SAD, a baza je verovatno u Evropi. Ostali nalazi su sitni: preusmeravanje sa dashboard-a tek u browser-u, način na koji API označava svoje odgovore, nedostatak osnovnih bezbednosnih header-a, email koji razlikuje velika i mala slova, novije verzije paketa, dve komponente koje mogu da budu serverske, dve preko 200 linija i šest nekorišćenih slika. Nepostojeći post i dalje vraća status kao da stranica postoji, ali je skriven od pretraživača.
+
+Po odluci vlasnika, dokumentacija je odmah usklađena sa stvarnim stanjem projekta, a za ostale nalaze su napravljena tri nova feature-a, redom: zaštita i serverske sitnice, brzina bloga, pa email, paketi i pravila projekta. Slike ostaju u bazi, a za kartice bloga vlasnik je izabrao rešenje u kome ih sajt umanjuje pri prikazu. Druga opcija ostaje zapisana kao podsetnik. O nepostojećem postu i nekorišćenim slikama vlasnik odlučuje kad ti feature-i dođu na red. Nalazi su sačuvani i u opisu ovog feature-a, da ostanu i posle učitavanja sledećeg.
+
+### Thursday, 24.12.2026. | 13:24 — Zaštita i serverske sitnice
+
+Otvorena registracija više ne može lako da popuni bazu. Jedan nalog može da ima najviše tri posta na čekanju, a svi nalozi zajedno najviše trideset, jer jedan čovek može da napravi više naloga. Preko limita server odbija nov post i vraća poruku koja kaže razlog, a dashboard je prikazuje u prozoru preko forme, pa upisani tekst ostaje. Kad se neki post obriše ili odobri, može da se napravi nov. Vlasnik sajta nema limit. Tekstove poruka i brojeve je odobrio vlasnik. Ostaje jedno poznato ograničenje: više zahteva poslatih u istom trenutku može da pređe limit, ali se svi sledeći odbijaju.
+
+Dashboard bez prijave sada već na serveru vodi na stranicu za prijavu, sa pravim statusom za preusmeravanje. Preusmeravanje u samoj stranici to ne bi moglo, jer server zbog prikaza učitavanja prvo pošalje uspešan status, pa je provera u posebnom fajlu koji se izvršava pre stranice. Javni API svoje odgovore sada označava kao JSON. Sajt šalje i četiri osnovna bezbednosna header-a, a prikazivanje sajta unutar drugih sajtova je zabranjeno, jer ga vlasnik nigde ne koristi. Stroža pravila o tome odakle stranica sme da učita skripte nisu uvedena, jer bi tražila da se sve stranice prave pri svakoj poseti.
+
+Verzija Node.js-a je upisana u projekat kao 24. Prvobitno planirani zapis bi na Vercel-u izabrao noviju verziju 26, što je otkriveno u dokumentaciji pre izmene. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze. Limiti, preusmeravanje i header-i su provereni na production serveru sa dev bazom, uz privremene test naloge koji su obrisani, a vlasnik je u browser-u proverio svoj nalog bez limita, prijavu i odjavu. Usput je uočeno da se dashboard i prijava mogu naizmenično otvarati ako browser ne dobije podatke o sesiji; to je zapisano za feature sa email-om, paketima i pravilima projekta.

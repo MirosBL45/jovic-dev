@@ -9,6 +9,10 @@ export function ownPostsFilter(ownerId) {
   return { ownerId };
 }
 
+export function ownPendingPostsFilter(ownerId) {
+  return { ...ownPostsFilter(ownerId), ...PENDING_POSTS_FILTER };
+}
+
 export function publicPostFilter(slug) {
   return { slug, approved: true };
 }

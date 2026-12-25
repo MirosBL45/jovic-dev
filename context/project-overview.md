@@ -35,6 +35,7 @@ Programer će u folderu `context/features` povremeno menjati nazive fajlova tako
 | Client fetch | SWR (dashboard) |
 | Email | EmailJS iz browser-a (`@emailjs/browser`): kontakt forma i obaveštenja o postovima na čekanju |
 | Ikonice | react-icons |
+| Tema | next-themes (od feature-a 07) |
 | Testovi | Vitest (od feature-a 00) |
 | Format | Prettier + `.editorconfig` (od feature-a 00) |
 | Lint | ESLint flat config sa `eslint-config-next` (od feature-a 04) |
@@ -64,21 +65,22 @@ src/
     api/auth/[...nextauth]/ # NextAuth
     api/auth/register/      # registracija (Credentials)
     api/posts/              # lista i pravljenje postova
-    api/posts/[slug]/       # jedan post: čitanje, brisanje (kasnije izmena i odobravanje)
+    api/posts/[slug]/       # jedan post: čitanje, izmena (PUT), odobravanje (PATCH), brisanje
     blog/, portfolio/, contact/, privacy/, terms/, dashboard/
     globals.css             # globalni stilovi i CSS varijable teme (nema SCSS)
   components/
-    PageComponents/         # navbar, footer, sekcije početne strane
+    PageComponents/         # navbar, footer, sekcije početne strane, delovi dashboard-a
     UIComponents/           # kartice, popup-ovi, spinner, toggle teme, scroll
     CustomInputs/           # dugmad, password input
     AuthProvider/           # SessionProvider omotač
-  context/ThemeContext.js   # tema (menja se u feature-u 07)
   models/                   # Mongoose modeli: Post, User
   utils/
     allData/                # sadržaj sajta: portfolio, tehnologije, about, linkovi, pravne stranice
     GeneralFunctions.js     # utility funkcije
     constants.js            # env konstante
     db.js                   # konekcija na MongoDB
+    ...                     # pravila pristupa, validacija, čitanje postova, metadata (uz svaki fajl sa logikom ide ime.test.js)
+  proxy.js                  # /dashboard bez prijave → 307 na login (od feature-a 15)
 public/                     # slike, logo, CV (imena fajlova bez razmaka, sa crticama; od feature-a 12)
 scripts/                    # Node skripte za bazu, migracije i provere (od feature-a 00/01)
 context/                    # ova dokumentacija
@@ -108,8 +110,8 @@ Sav sadržaj sajta osim blog postova živi u `src/utils/allData/` (portfolio, te
 
 ## 8. Baza
 
-- Atlas M0 cluster; produkciona baza (ime potvrđuje `db:info` u feature-u 01, komentari u modelima pominju `jovicData`)
-- Dev baza: isti cluster, druga baza (`<ime>-dev`) — od feature-a 01. Obe dele 512 MB
+- Atlas M0 cluster; produkciona baza `jovicData`
+- Dev baza: isti cluster, baza `jovicData-dev` — od feature-a 01. Obe dele 512 MB
 - Kolekcija `posts`: `title`, `headline1`, `description1`, `content1`, `image`, `headline2`, `description2`, `content2`, `imagesecond`, `username`, `slug` (jedinstven), `timestamps`; od 02 `ownerId`, od 05 `approved`
 - Kolekcija `users`: samo Credentials korisnici (`name` i `email` jedinstveni, `password` bcrypt hash). Google korisnici se ne upisuju u bazu
 - Slike postova su base64 stringovi u samom dokumentu (`image`, `imagesecond`)
@@ -138,6 +140,7 @@ Sav sadržaj sajta osim blog postova živi u `src/utils/allData/` (portfolio, te
 - Postovi admina se objavljuju odmah; postovi svih ostalih čekaju odobrenje (od 05)
 - Izmena posta ne-admina ponovo traži odobrenje, a post do odobrenja nije na javnom blogu (od 06)
 - Neodobren post se briše — nema statusa „odbijeno"
+- Limit postova na čekanju: 3 po nalogu i 30 za sve naloge zajedno; admin nema limit (od 15)
 - Vlasnik dobija mejl kad post čeka odobrenje: EmailJS, isti template kao kontakt forma
 - Slika: max 1 MB po slici, dve slike po postu; Vercel prima body do 4,5 MB
 - Slug se ne menja posle kreiranja
@@ -160,9 +163,9 @@ Sav sadržaj sajta osim blog postova živi u `src/utils/allData/` (portfolio, te
 
 ## 13. Env varijable
 
-- **`.env`**: obratiti pažnju. Na početku ove dorade u projektu ima 8 ključeva. to su: NEXT_PUBLIC_MAIN_PUBLIC_KEY, NEXT_PUBLIC_SERVICE_KEY, NEXT_PUBLIC_TEMPLATE_KEY, NEXT_PUBLIC_NAME_OF_LINK, MONGO_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, NEXTAUTH_SECRET. Na vercel za 3 kluča stoji ovo `IT looks like a secret, but its value is visible to anyone with access. Consider rotating at the source and saving as Secret.` Ta 3 ključa su MONGO_URL, GOOGLE_CLIENT_SECRET, NEXTAUTH_SECRET. Napomenuti programeru u toku rada kako to srediti i gde treba da se sredi kada za to dođe pravo vreme.
+- Na početku dorade bilo je 8 ključeva, a `MONGO_URL`, `GOOGLE_CLIENT_SECRET` i `NEXTAUTH_SECRET` su na Vercel-u bili vidljivi. U feature-u 02 sve tri tajne su zamenjene novim vrednostima i sačuvane kao Secret, a u feature-u 10 je uklonjen `NEXT_PUBLIC_NAME_OF_LINK`
 
-- Na kraju treba da budu svi ovi ključevi sa ovakvom postavkom:
+- Sadašnji ključevi i njihova postavka:
 
 | Varijabla | Gde | Napomena |
 |---|---|---|
@@ -175,7 +178,7 @@ Sav sadržaj sajta osim blog postova živi u `src/utils/allData/` (portfolio, te
 | ~~`NEXT_PUBLIC_NAME_OF_LINK`~~ | — | uklonjena u feature-u 10: blog stranice čitaju bazu direktno, a dashboard zove `/api/...` relativno |
 | `NEXT_PUBLIC_SERVICE_KEY`, `NEXT_PUBLIC_TEMPLATE_KEY`, `NEXT_PUBLIC_MAIN_PUBLIC_KEY` | public | EmailJS service, template i public key — javni po dizajnu EmailJS browser SDK-a |
 
-`.env.example` sa praznim vrednostima i komentarima; `.env*` u `.gitignore` (od 00). Tačna imena potvrđuje vlasnik u feature-u 00.
+`.env.example` sa praznim vrednostima i komentarima; `.env*` u `.gitignore` (od 00).
 
 ## 14. Git i deploy
 
@@ -194,5 +197,6 @@ Sav sadržaj sajta osim blog postova živi u `src/utils/allData/` (portfolio, te
 | 3 — Blog | 05, 06 | odobravanje; izmena posta |
 | 4 — Sajt | 07, 08, 09, 10, 11, 12 | tema i SSR; metadata i OG slika; fontovi; performanse bloga, sitnice, slike |
 | Posle plana | 13, 14 | Mongoose major verzija (advisory za MongoDB driver); podsetnik za nove tehnologije; završni audit (samo čitanje i nalazi, popravke u posebnim feature/fix fajlovima) |
+| Posle audita | 15, 16, 17 | popravke iz audita 14: zaštita i serverske sitnice; brzina bloga; email, paketi i pravila projekta |
 
 Redosled je obavezan (feature-i se naslanjaju jedni na druge). Sav kod od feature-a 05 piše se za Next 16. Zbirna provera celog plana je u feature-u 12.

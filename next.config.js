@@ -8,6 +8,22 @@ const nextConfig = {
 // module.exports = nextConfig
 
 module.exports = {
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // the browser never guesses the type of a file
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          // other sites see only the domain a visitor comes from, not the page
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // no site may show this one inside an iframe
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return [
       {

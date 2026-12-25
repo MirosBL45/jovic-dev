@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { find, findOne, connectToDB } = vi.hoisted(() => ({
+const { find, findOne, countDocuments, connectToDB } = vi.hoisted(() => ({
   find: vi.fn(),
   findOne: vi.fn(),
+  countDocuments: vi.fn(),
   connectToDB: vi.fn(),
 }));
 
 vi.mock("@/utils/db", () => ({ default: connectToDB }));
-vi.mock("@/models/Post", () => ({ default: { find, findOne } }));
+vi.mock("@/models/Post", () => ({ default: { find, findOne, countDocuments } }));
 
 import {
   BLOG_LIST_FIELDS,
   FULL_POST_FIELDS,
+  countPendingPosts,
   getOwnPosts,
   getPendingPosts,
   getPublicPost,
@@ -97,6 +99,21 @@ describe("post lists", () => {
 
     expect(find).toHaveBeenCalledWith(PENDING_POSTS_FILTER);
     expect(select).toHaveBeenCalledWith(FULL_POST_FIELDS);
+  });
+});
+
+describe("countPendingPosts", () => {
+  it("counts the posts awaiting approval of the owner and of all accounts", async () => {
+    vi.clearAllMocks();
+    countDocuments.mockImplementation(async (filter) => (filter.ownerId ? 2 : 7));
+
+    expect(await countPendingPosts("google:123")).toEqual({ own: 2, total: 7 });
+    expect(connectToDB).toHaveBeenCalled();
+    expect(countDocuments).toHaveBeenCalledWith({
+      ownerId: "google:123",
+      approved: { $ne: true },
+    });
+    expect(countDocuments).toHaveBeenCalledWith(PENDING_POSTS_FILTER);
   });
 });
 

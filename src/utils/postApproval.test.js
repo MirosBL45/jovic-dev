@@ -4,6 +4,7 @@ import {
   PUBLIC_POSTS_FILTER,
   isApprovalBody,
   isEditedPost,
+  ownPendingPostsFilter,
   ownPostsFilter,
   publicPostFilter,
   readListKind,
@@ -22,6 +23,13 @@ describe("list filters", () => {
 
   it("the own list shows all posts of the owner, approved or not", () => {
     expect(ownPostsFilter("credentials:1")).toEqual({ ownerId: "credentials:1" });
+  });
+
+  it("the own pending filter matches only the owner's posts that are not approved", () => {
+    expect(ownPendingPostsFilter("credentials:1")).toEqual({
+      ownerId: "credentials:1",
+      approved: { $ne: true },
+    });
   });
 
   it("one public post must be approved", () => {
