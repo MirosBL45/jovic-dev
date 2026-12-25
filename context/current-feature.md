@@ -1,4 +1,4 @@
-# Current Feature: 15 — Zaštita i serverske sitnice
+# Current Feature: 16 — Brzina bloga
 
 ## Status
 
@@ -10,65 +10,75 @@ Completed
 
 <!-- Goals & requirements -->
 
-- **Limit postova na čekanju** (nalaz 1, Medium):
-  1. `POST /api/posts`: nalog koji nije admin, a već ima N postova sa `approved: false`, dobija grešku i post se ne upisuje; admin nema limit
-  2. pravilo je čista funkcija u `src/utils/postPermissions.js` (ili novom fajlu pored njega), sa testovima; brojanje je `countDocuments` po `ownerId` i `approved: false`
-  3. dashboard prikazuje poruku servera kao i ostale greške forme (postojeći `readErrorMessage` i `Popup`)
-  4. ponašanje M0 cluster-a kad se popuni proveriti u Atlas dokumentaciji i zapisati u Notes
-- **`/dashboard` bez prijave** (nalaz 4, Low): server preusmerava na `/dashboard/login`, status 307. Preusmeravanje u `DashboardClient.jsx` ostaje, za istek sesije dok je stranica otvorena
-- **JSON `content-type`** (nalaz 5, Low): `GET /api/posts` i `GET /api/posts/[slug]` koriste `NextResponse.json(...)`; telo odgovora ostaje isto
-- **`engines`** (nalaz 19, Low): `"engines": { "node": "24.x" }` u `package.json` (spec je tražio `>=20.19.0`, ali bi to na Vercel-u izabralo Node 26)
-- **Security header-i** (nalaz 2, Low): `headers()` za sve rute, u objektu koji `next.config.js` izvozi:
-  1. `X-Content-Type-Options: nosniff`
-  2. `Referrer-Policy: strict-origin-when-cross-origin`
-  3. `X-Frame-Options: DENY` (ili `SAMEORIGIN`)
-  4. `Permissions-Policy` koji gasi kameru, mikrofon i lokaciju
+- **Brzina učitavanja cele blog stranice** (zahtev 0): loader se vrti predugo. Razmotriti ceo feature i paginaciju (6 ili 9 postova po stranici) i predložiti optimalno rešenje. Paginacija se ovde ne uvodi; ako se vlasnik saglasi, pravi se `16-a-paginacija-bloga.md` sa opisom izmena (što više serverskog, klijentsko samo u posebnoj komponenti)
+- **Region Vercel funkcija** (nalaz 8, Medium), bez izmene koda:
+  1. potvrditi region cluster-a (potvrđeno, vidi Notes)
+  2. vlasnik na Vercel-u prebacuje Function Region sa `iad1` na `fra1`, uz korake klik po klik; važi od sledećeg deploy-a
+  3. izmeriti pre i posle na produkciji: TTFB i ukupno vreme za `/blog` i jedan post (3 merenja posle jednog „buđenja")
+- **Slike kartica bloga** (nalaz 7, Medium), slike ostaju u bazi:
+  1. nova ruta, npr. `GET /api/posts/[slug]/image`: čita samo prvu sliku odobrenog posta i vraća je kao pravu sliku (`Content-Type` iz data URL-a, telo dekodovano iz base64), sa dugim `Cache-Control`; neodobren ili nepostojeći post → 404
+  2. lista bloga (`getPublicPosts`, `BLOG_LIST_FIELDS`) umesto `image` čita `updatedAt`; kartica dobija adresu slike sa `?v=<updatedAt>`, da izmena slike ne ostane u cache-u
+  3. `BlogsCard.jsx` → `ImageCard.jsx` prosleđuje tu adresu `next/image`-u sa ispravnim `sizes`; putanja se dozvoljava kroz `images.localPatterns` u `next.config.js`; siva pozadina sa talasom svetla ostaje dok se slika ne učita
+  4. izmeriti pre i posle: veličina HTML-a `/blog` i vreme
+- **Nepostojeći post** (nalaz 9, Low): samo odluka vlasnika
 
 ## Notes
 
 <!-- Any extra notes -->
 
-- Prva popravka posle audita 14; spec: `context/features/15-zastita-i-serverske-sitnice.md`, nalazi: `context/features/14-zavrsni-audit-done.md` (brojevi 1, 2, 4, 5 i 19)
+- Druga popravka posle audita 14; spec: `context/features/16-brzina-bloga.md`, nalazi: `context/features/14-zavrsni-audit-done.md` (brojevi 7, 8 i 9)
 - Otvoreno za potvrdu na startu (odgovori idu ovde, kao Odluke vlasnika):
-  1. koliko postova na čekanju sme jedan nalog da ima (predlog: 3)
-  2. tekst poruke i status kad je limit dostignut (429 ili 403)
-  3. ukupan limit postova na čekanju za sve naloge zajedno (npr. 30), da ili ne
-  4. da li se sajt negde ugrađuje u `iframe` (`X-Frame-Options`); vlasnik traži objašnjenje sa primerom
-  5. CSP se ne uvodi, osim ako vlasnik to izričito traži; vlasnik traži objašnjenje sa primerom
-  6. način preusmeravanja sa `/dashboard` (vidi „Uočeno pri učitavanju")
-  7. vrednost za `engines` (vidi „Provereno u dokumentaciji", stavka 1)
-- Provereno u dokumentaciji (24.12.2026.):
-  1. Vercel: `engines.node` ima prednost nad verzijom iz Project Settings, a `>=` bira najnoviju podržanu. `>=20.19.0` bi zato prebacio sajt sa Node 24 na 26; `24.x` zadržava 24
-  2. Atlas: na M0 je 512 MB tvrd limit, ne može da se pređe; računaju se nekompresovani dokumenti i indeksi, zajedno za sve baze na cluster-u. Za Flex cluster upis preko limita vraća grešku 8000 („you are over your space quota"); za M0 tekst greške nije posebno naveden
-  3. Next: strogi CSP sa nonce-om traži da se sve stranice prave pri svakoj poseti, pa bi početna i portfolio prestali da budu unapred napravljeni
-- Uočeno pri učitavanju (24.12.2026.), sukob u spec-u: `redirect` u `dashboard/page.jsx` neće dati 307. `src/app/dashboard/loading.jsx` i `src/app/loading.jsx` pokreću streaming, pa je status 200 već poslat, a Next preusmerava u browser-u, meta tag-om (Next docs: `streaming.md`, `loading.md`, isti uzrok kao nalaz 9). Opcije:
-  1. `redirect` u `page.jsx`, status ostaje 200; najmanja izmena, radi i bez JavaScript-a
-  2. pravi 307 kroz `src/proxy.js` (Next 16 naziv za middleware), samo za `/dashboard`; nov fajl, provera pre iscrtavanja
-- Odluke vlasnika (24.12.2026.):
-  1. limit po nalogu: 3 posta na čekanju
-  2. status 403, tekst: „You already have 3 posts awaiting approval. Delete one or wait for approval before adding a new one."
-  3. ukupan limit za sve naloge: 30, status 403, tekst mora da kaže razlog: „There are too many posts awaiting approval right now. Please try again later."
-  4. sajt se nigde ne prikazuje u `iframe`-u → `X-Frame-Options: DENY`
-  5. CSP: vlasnik je tražio dodatno objašnjenje; dok ne odluči drugačije, ostaje van ovog feature-a
-  6. `/dashboard` bez prijave: nov `src/proxy.js` sa pravim 307, a `dashboard/page.jsx` se ne menja
-  7. `engines`: `"node": "24.x"` umesto `>=20.19.0`
-- Urađeno (24.12.2026.):
-  1. `getPendingLimitError` i oba limita u `postPermissions.js`, `ownPendingPostsFilter` u `postApproval.js`, `countPendingPosts` u `postsData.js`, dve poruke u `messages.js`; `POST /api/posts` ih poziva posle validacije
-  2. čekanje se broji sa `approved: { $ne: true }`, isto kao lista postova na čekanju, a ne sa `approved: false`
-  3. `src/proxy.js` (`getToken` iz `next-auth/jwt`), samo za `/dashboard`
-  4. `NextResponse.json` u oba `GET`-a; četiri header-a u `next.config.js`; `engines` u `package.json` i `package-lock.json`; README, `project-overview.md` i `bitne-stvari.md` usklađeni
-- Poznato ograničenje: broj se čita pre upisa, pa više zahteva poslatih u istom trenutku može da pređe limit; kad su upisani, sledeći se odbijaju
-- Provere (24.12.2026.): `lint`, 179 testova u 19 fajlova, `format:check`, `build` i `check:ssr` prolaze. Production server na dev bazi, privremeni test nalog (obrisan, baza ista kao pre: 20 postova, 6 korisnika): `/dashboard` bez prijave i sa lažnim cookie-jem 307 na login, sa prijavom 200; 4. post 403, posle brisanja jednog opet 201; 30. ukupno 201, a 31. 403; `application/json` na oba `GET`-a; header-i na `/`, `/blog`, `/api/posts`, `/dashboard/login` i `/icon.png`; redirect starog slug-a 308
-- Review (24.12.2026.), headless Chrome na dev bazi: poruka o limitu se vidi u prozoru preko forme (postojeći `Popup`, ne ispod forme), forma ostaje popunjena, u bazi su samo 3 posta; link „Dashboard" sa bloga vodi na login bez prijave, a na dashboard posle prijave u drugom tabu, iako ga Next učitava unapred. `sass:check` prolazi
-- Uočeno u review-u, nije iz ovog feature-a: ako je cookie ispravan, a browser ne dobije sesiju (`/api/auth/session` ne odgovori), dashboard i login se naizmenično otvaraju. `proxy.js` tu propušta zahtev, a preusmeravaju `DashboardClient.jsx` i `login/page.jsx`. Izazvano samo veštački. Dodato u feature fajl 17 (zahtev 5)
-- Vlasnik je u browser-u proverio (24.12.2026.): admin bez limita, prijava preko Google-a i odjava rade. Poruka u prozoru preko forme, sa dugmetom „All right", ostaje takva (odluka vlasnika)
-- Bez promene šeme baze i bez migracije. Zakomentarisani kod u `next.config.js` se ne dira
-- Pre koda pročitati: Next 16 `headers()` i `redirect` (`node_modules/next/dist/docs/`), Mongoose `countDocuments`, Vercel `engines`
+  1. nepostojeći post (vraća 200 umesto 404, ali ima `noindex`): ostaviti (preporuka), Proxy sa jednim upitom više po otvaranju posta, ili ukloniti spinner iznad posta
+  2. javni `GET /api/posts`: umesto `image` vraća adresu slike, kao lista bloga (preporuka: da; sajt ga sam ne koristi, dashboard zove samo `?mine=1` i `?pending=1`)
+  3. dashboard (`OwnPosts.jsx`, `PendingPostCard.jsx`) se ne dira u ovom feature-u (preporuka)
+  4. paginacija: da li se pravi `16-a-paginacija-bloga.md` (vidi „Predlog za paginaciju")
+  5. zaštita adrese slike (vidi „Uočeno pri učitavanju", stavka 1)
+- Merenja pre izmena (25.12.2026., živi sajt, `x-vercel-id: fra1::iad1`):
+  1. `/blog`: buđenje TTFB 2,36 s, ukupno 5,11 s; zatim TTFB 0,31 / 0,39 / 0,53 s, ukupno 1,34 / 1,38 / 1,31 s; oko 1.533.500 B sa gzip-om
+  2. `/blog/dark-mode`: TTFB 0,32–0,39 s, ukupno 0,58–0,70 s; 36 KB sa gzip-om
+  3. `/api/posts`: prvi zahtev 4,96 s, zatim 1,31–1,52 s; oko 762 KB sa gzip-om
+  4. 16 postova, prve slike zajedno oko 1 MB (base64); jedna je 426 KB (`future-of-frontend-development`), jedna 146 KB, ostale 8–67 KB
+- Provereno (25.12.2026.):
+  1. region cluster-a, pročitan iz dev baze (`hello`, isti cluster kao produkcija): AWS `EU_CENTRAL_1`, Frankfurt. Zahtev 1 ostaje, a vlasnik ne mora da proverava u Atlas UI
+  2. Vercel: Hobby sme da izabere bilo koji jedan region; Project → Settings → Functions → Function Regions; važi od sledećeg deploy-a
+  3. Vercel Hobby, slike: 5K transformacija, 300K cache read, 100K cache write mesečno; preko limita nove slike dobijaju 402, a već optimizovane rade dalje
+  4. Next 16.4.6 (`image.md`, `server/config.js`): bez `localPatterns` query u adresi slike nije dozvoljen. Kad se `localPatterns` navede, ostale lokalne putanje se blokiraju, a statički import-i se dozvoljavaju sami; slike sajta su statički import-i, pa ih to ne pogađa. `search` traži tačnu vrednost, pa za promenljivi `?v=` mora da se izostavi
+  5. trajanje optimizovane slike je veće od `minimumCacheTTL` (4 sata) i `Cache-Control`-a izvorne slike, pa je dug `Cache-Control` na ruti dovoljan
+- Uočeno pri učitavanju (25.12.2026.):
+  1. bez `search` svako može da traži istu sliku sa izmišljenim `?v=` i tako troši 5K transformacija mesečno. Predlog: ruta vraća 404 ako `v` nije tačan `updatedAt` posta, pa se takva slika ne optimizuje
+  2. odobravanje menja `updatedAt`, pa se adresa slike promeni i bez nove slike; bezopasno, jedna optimizacija više
+  3. prvi put svaka slika traži poseban upit ka bazi; posle toga stiže iz cache-a
+- Predlog za paginaciju: ne sada. Posle izmene slika lista nosi samo tekst kartica, a browser učitava samo slike koje su blizu ekrana, što je ono što bi paginacija donela. Uz 16 postova i otprilike jedan nov na tri meseca, vraća se tek ako merenja posle izmena pokažu da treba; `16-a` tada opisuje serversku paginaciju kroz `?page=`
+- Odluke vlasnika (25.12.2026.), sve po predlogu:
+  1. nepostojeći post ostaje kako jeste (status 200 uz `noindex`)
+  2. javni `GET /api/posts` umesto slike vraća njenu adresu
+  3. dashboard se ne dira
+  4. paginacija se odlaže do merenja posle izmena; `16-a` se sada ne pravi
+  5. ruta za sliku vraća 404 kad verzija u adresi nije tačna
+- Urađeno (25.12.2026.):
+  1. `src/utils/postImage.js` (`getPostImageUrl`, `readImageVersion`, `parseImageDataUrl`), `getPublicPostImage` u `postsData.js`, ruta `GET /api/posts/[slug]/image/[version]`, `images.localPatterns` u `next.config.js`
+  2. `getPublicPosts` umesto slike vraća njenu adresu u istom polju `image`, pa `BlogsCard.jsx` i `ImageCard.jsx` nisu menjani. Verzija u adresi je `updatedAt` u milisekundama
+  3. ruta prihvata samo tačnu putanju, a Next bez ijednog parametra: i vodeća nula ili drugačije zapisan slug daju 404, jer bi se inače ista slika optimizovala iznova
+  4. `Cache-Control` je 31 dan (`immutable`), a ne duže, da slika obrisanog posta ne ostane predugo u cache-u
+  5. `sizes` nije menjan: za uobičajene ekrane već bira ispravnu veličinu (384 px, a 750 px na 2x), a deli ga i portfolio
+  6. README, `coding-standards.md`, `project-overview.md` i `bitne-stvari.md` usklađeni
+- Merenja lokalno, production build na dev bazi (18 postova), pre → posle:
+  1. HTML `/blog`: 5.461.111 B → 137.202 B; sa gzip-om 3.874.275 B → 20.115 B
+  2. ukupno vreme `/blog` (3 merenja posle buđenja): 0,81–1,06 s → 0,12–0,15 s
+  3. slike svih kartica: 2.006.677 B → 187.654 B (širina 384 px), a van ekrana se učitavaju tek pri skrolovanju
+- Provere (25.12.2026.): `lint`, 206 testova u 20 fajlova, `format:check`, `build` i `check:ssr` prolaze. Production server na dev bazi, privremeni test nalog (obrisan, baza ista kao pre: 18 postova, 6 korisnika): sve slike rade; post na čekanju, izmenjen, nepostojeći i pogrešna verzija 404; posle izmene slike i odobravanja kartica pokazuje novu sliku. Headless Chrome: blog u obe teme, siva pozadina pre učitavanja, slike na `/`, `/portfolio`, `/portfolio/websites`, `/blog/dark-mode` i `/contact`, bez grešaka u konzoli
+- Talas svetla dok se slika ne učita je plav (`#0a66c2`, poluprovidan, u obe teme) umesto sivog, na karticama bloga i na stranici posta (odluka vlasnika 25.12.2026.)
+- Vlasnik je pregledao blog lokalno i na Vercel-u prebacio Function Region na `fra1` (25.12.2026.); važi od sledećeg deploy-a. Ostaju merenja na produkciji posle deploy-a
+- Review (25.12.2026.): `lint`, 206 testova, `format:check`, `sass:check` i `check:ssr` prolaze. Nalaz, Low: ruta ne vidi interne parametre Next-a (`nxtP...`, `nxtI...`, `nextInternalLocale`), jer ih Next ukloni pre nje, pa `?v=...&nxtPabc=1` lokalno daje 200 i novu optimizaciju iste slike; odluka 5 zato nije u potpunosti ispunjena. Popravljeno istog dana, po odluci vlasnika: verzija je u putanji (`/api/posts/[slug]/image/[version]`), a `localPatterns` ima `search: ""`, pa Next odbija svaki query (400) pre optimizacije. Sve provere ponovljene i prolaze (204 testa, dev baza, headless Chrome)
+- Pre spajanja u `master` pogledati `/blog` na Preview adresi: slike kroz rutu su do sada proverene samo na lokalnom serveru, ne na Vercel-u
+- Bez promene šeme baze i bez migracije. Opcija 1 (umanjena kopija `thumbnail` u bazi) ostaje samo podsetnik. GIF se ne optimizuje
+- Posle izmena uskladiti rečenicu o base64 slikama u `coding-standards.md` (Images) i `project-overview.md` (rute)
+- Pre koda pročitati: `next/image` i Route Handler-i u Next 16 (`node_modules/next/dist/docs/`)
 - Vitest u ovom okruženju pada sa „Cannot read properties of undefined (reading 'config')" kad je cwd `d:\` (malo slovo); iz `D:\` prolazi — okruženje, ne kod
 - Testiranje:
-  1. Vitest za pravilo limita: ispod limita, na limitu, admin bez limita, nalog bez sesije
-  2. ručno na dev bazi: test nalog pravi postove do limita, sledeći dobija poruku; admin pravi post bez limita; posle brisanja posta na čekanju opet može nov
-  3. `curl`: `/dashboard` bez prijave → 307 ka `/dashboard/login` (zavisi od izabrane opcije preusmeravanja); `GET /api/posts` → `content-type: application/json`; security header-i na `/`, `/blog` i `/api/posts`; dashboard i blog i dalje rade
+  1. Vitest: čitanje data URL-a (tip i telo), adresa slike sa verzijom, polja liste bloga
+  2. ručno na dev bazi: blog lista u oba moda teme, siva pozadina pre učitavanja, izmena slike posta → kartica pokazuje novu sliku, neodobren i nepostojeći post na adresi slike → 404
+  3. merenja pre i posle (region i slike), upisana ovde
   4. `npm run lint`, `npm run test`, `npm run build`, `npm run check:ssr` prolaze; `npm run sass:check` ako se menjaju stilovi
 
 ## History
@@ -208,3 +218,11 @@ Otvorena registracija više ne može lako da popuni bazu. Jedan nalog može da i
 Dashboard bez prijave sada već na serveru vodi na stranicu za prijavu, sa pravim statusom za preusmeravanje. Preusmeravanje u samoj stranici to ne bi moglo, jer server zbog prikaza učitavanja prvo pošalje uspešan status, pa je provera u posebnom fajlu koji se izvršava pre stranice. Javni API svoje odgovore sada označava kao JSON. Sajt šalje i četiri osnovna bezbednosna header-a, a prikazivanje sajta unutar drugih sajtova je zabranjeno, jer ga vlasnik nigde ne koristi. Stroža pravila o tome odakle stranica sme da učita skripte nisu uvedena, jer bi tražila da se sve stranice prave pri svakoj poseti.
 
 Verzija Node.js-a je upisana u projekat kao 24. Prvobitno planirani zapis bi na Vercel-u izabrao noviju verziju 26, što je otkriveno u dokumentaciji pre izmene. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze. Limiti, preusmeravanje i header-i su provereni na production serveru sa dev bazom, uz privremene test naloge koji su obrisani, a vlasnik je u browser-u proverio svoj nalog bez limita, prijavu i odjavu. Usput je uočeno da se dashboard i prijava mogu naizmenično otvarati ako browser ne dobije podatke o sesiji; to je zapisano za feature sa email-om, paketima i pravilima projekta.
+
+### Friday, 25.12.2026. | 19:43 — Brzina bloga
+
+Stranica bloga više ne nosi slike svih kartica u sebi. Svaka slika sada ima svoju adresu, sajt je umanjuje na veličinu kartice, a slike dalje od ekrana učitavaju se tek pri skrolovanju. Slike i dalje stoje u bazi, bez promene šeme i bez migracije. Na lokalnom production serveru sa dev bazom od 18 postova stranica je pala sa oko 5,5 MB na oko 137 KB, a njeno učitavanje sa oko jedne sekunde na oko 0,15 sekundi. Slike svih kartica zajedno su pale sa oko 2 MB na oko 190 KB. Po odluci vlasnika i javni API umesto slike vraća njenu adresu, a dashboard nije menjan.
+
+U adresi slike je vreme poslednje izmene posta, pa posle izmene kartica odmah pokazuje novu sliku. Slika posta na čekanju, nepostojećeg posta i pogrešne verzije ne može da se otvori. U pregledu koda je otkriveno da bi dodavanjem parametara u adresu neko mogao da troši besplatan mesečni broj umanjenih slika, pa je verzija premeštena u samu putanju, a svaki dodatni parametar se odbija. Talas koji se vidi dok se slika ne učita sada je u plavoj boji sajta i ima meku ivicu, po želji vlasnika.
+
+Potvrđeno je da je baza u Frankfurtu, a funkcije sajta su radile u SAD, pa je vlasnik na Vercel-u izabrao Frankfurt. To važi od sledećeg deploy-a, a vremena sa živog sajta pre izmene su zapisana za poređenje. Paginacija bloga se ne uvodi, osim ako merenja posle puštanja u produkciju pokažu da treba. Nepostojeći post ostaje kakav jeste, skriven od pretraživača. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze, ceo tok sa slikama je proveren privremenim test nalogom koji je obrisan, a vlasnik je pregledao blog lokalno. Na Vercel-u slike još nisu proverene, pa ih vlasnik gleda na preview adresi pre spajanja u glavnu granu.

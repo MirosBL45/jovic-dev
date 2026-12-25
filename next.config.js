@@ -8,6 +8,11 @@ const nextConfig = {
 // module.exports = nextConfig
 
 module.exports = {
+  images: {
+    // Images of blog posts from the database, only without a query, so nobody can make Next optimize the same image many times.
+    // Images imported from public/ are always allowed.
+    localPatterns: [{ pathname: "/api/posts/*/image/*", search: "" }],
+  },
   async headers() {
     return [
       {

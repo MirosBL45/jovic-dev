@@ -139,7 +139,8 @@ Before every migration: back up production, try the migration on the dev databas
 4. Only the owner of a post can edit it (`PUT /api/posts/<slug>`). The slug, author, owner and creation date never change, and the images stay the same unless new ones are chosen. An edit by anyone but the admin sets `approved: false` again, so the post leaves the public blog until the admin approves it.
 5. The admin sees "Posts awaiting approval" at the top of the dashboard. When someone else creates or edits a post, the dashboard sends the owner an email through EmailJS, with the same template as the contact form. If the email fails, the post is still saved.
 6. An account can have at most 3 posts awaiting approval, and all accounts together at most 30, so open registration cannot fill the database. Over a limit `POST /api/posts` answers 403 with a message. The admin has no limit. Both numbers are in `src/utils/postPermissions.js`.
-7. `npm run db:migrate-05` sets `approved: true` on old posts of the admin and `approved: false` on old posts of anyone else.
+7. The blog list and `GET /api/posts` carry only the address of the first image: `/api/posts/<slug>/image/<time of the last change>`. That route answers only for an approved post and only at its current address, and `next/image` makes smaller versions of the image. The path is allowed, without a query, in `images.localPatterns` in `next.config.js`.
+8. `npm run db:migrate-05` sets `approved: true` on old posts of the admin and `approved: false` on old posts of anyone else.
 
 Backups contain email addresses and password hashes. `backups/` is in `.gitignore` and is never committed.
 

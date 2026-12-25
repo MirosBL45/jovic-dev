@@ -25,7 +25,8 @@ export const POST_UPDATE_TEXT_FIELDS = POST_TEXT_FIELDS.filter((field) => field.
 
 const POST_FIELD_NAMES = [...POST_TEXT_FIELDS, ...POST_IMAGE_FIELDS].map((field) => field.name);
 
-const IMAGE_DATA_URL = /^data:image\/(?:png|jpeg|webp|gif);base64,([A-Za-z0-9+/]*={0,2})$/;
+// groups: the type of the image and its base64 content
+export const IMAGE_DATA_URL = /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/]*={0,2})$/;
 
 export const ALL_FIELDS_REQUIRED = "All fields are required.";
 
@@ -45,7 +46,7 @@ function validateImage(value, label) {
   if (!match) {
     return `${label} must be a PNG, JPEG, WebP or GIF image.`;
   }
-  if (getBase64DecodedSize(match[1]) > MAX_IMAGE_BYTES) {
+  if (getBase64DecodedSize(match[2]) > MAX_IMAGE_BYTES) {
     return `${label} is too large. Please select an image smaller than 1MB.`;
   }
   return null;
