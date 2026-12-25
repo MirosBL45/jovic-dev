@@ -66,6 +66,7 @@ src/
     api/auth/register/      # registracija (Credentials)
     api/posts/              # lista i pravljenje postova
     api/posts/[slug]/       # jedan post: čitanje, izmena (PUT), odobravanje (PATCH), brisanje
+    api/posts/[slug]/image/[version]/ # prva slika odobrenog posta kao prava slika, za kartice bloga (od feature-a 16)
     blog/, portfolio/, contact/, privacy/, terms/, dashboard/
     globals.css             # globalni stilovi i CSS varijable teme (nema SCSS)
   components/
@@ -114,7 +115,7 @@ Sav sadržaj sajta osim blog postova živi u `src/utils/allData/` (portfolio, te
 - Dev baza: isti cluster, baza `jovicData-dev` — od feature-a 01. Obe dele 512 MB
 - Kolekcija `posts`: `title`, `headline1`, `description1`, `content1`, `image`, `headline2`, `description2`, `content2`, `imagesecond`, `username`, `slug` (jedinstven), `timestamps`; od 02 `ownerId`, od 05 `approved`
 - Kolekcija `users`: samo Credentials korisnici (`name` i `email` jedinstveni, `password` bcrypt hash). Google korisnici se ne upisuju u bazu
-- Slike postova su base64 stringovi u samom dokumentu (`image`, `imagesecond`)
+- Slike postova su base64 stringovi u samom dokumentu (`image`, `imagesecond`); lista bloga i javni `GET /api/posts` nose samo adresu prve slike (od 16)
 - Backup i vraćanje: skripte iz feature-a 01; backup-i su u `backups/` i nikad se ne commit-uju (sadrže email adrese i hash-eve lozinki)
 - Migracije: skripte u `scripts/`, podrazumevano dry-run, upis sa `--apply`, za produkciju potvrda kucanjem imena baze
 
