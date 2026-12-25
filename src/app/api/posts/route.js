@@ -12,11 +12,12 @@ import {
   canCreatePost,
   canListOwnPosts,
   getOwnerId,
+  getPendingLimitError,
   isApprovedOnCreate,
 } from "@/utils/postPermissions";
 import { readListKind } from "@/utils/postApproval";
 import { pickPostFields, validatePost } from "@/utils/postValidation";
-import { getOwnPosts, getPendingPosts, getPublicPosts } from "@/utils/postsData";
+import { countPendingPosts, getOwnPosts, getPendingPosts, getPublicPosts } from "@/utils/postsData";
 import { escapeRegex, makeUniqueSlug, normalizeSlug } from "@/utils/slug";
 
 const SLUG_ATTEMPTS = 3;
@@ -43,7 +44,7 @@ export const GET = async (request) => {
     // ownerId is never sent to the browser
     const posts = await readPosts();
 
-    return new NextResponse(JSON.stringify(posts), { status: 200 });
+    return NextResponse.json(posts, { status: 200 });
   } catch (error) {
     console.error("GET /api/posts failed:", error);
     return NextResponse.json({ error: "Database Error" }, { status: 500 });
@@ -98,10 +99,17 @@ export const POST = async (request) => {
   try {
     await connectToDB();
 
+    const ownerId = getOwnerId(session);
+    const pendingCounts = await countPendingPosts(ownerId);
+    const limitError = getPendingLimitError(session, process.env.ADMIN_ID, pendingCounts);
+    if (limitError) {
+      return NextResponse.json({ error: limitError }, { status: 403 });
+    }
+
     const post = await createPostWithFreeSlug({
       ...fields,
       username: session.user.name,
-      ownerId: getOwnerId(session),
+      ownerId,
       approved: isApprovedOnCreate(session, process.env.ADMIN_ID),
     });
 

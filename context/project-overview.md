@@ -80,6 +80,7 @@ src/
     constants.js            # env konstante
     db.js                   # konekcija na MongoDB
     ...                     # pravila pristupa, validacija, čitanje postova, metadata (uz svaki fajl sa logikom ide ime.test.js)
+  proxy.js                  # /dashboard bez prijave → 307 na login (od feature-a 15)
 public/                     # slike, logo, CV (imena fajlova bez razmaka, sa crticama; od feature-a 12)
 scripts/                    # Node skripte za bazu, migracije i provere (od feature-a 00/01)
 context/                    # ova dokumentacija
@@ -139,6 +140,7 @@ Sav sadržaj sajta osim blog postova živi u `src/utils/allData/` (portfolio, te
 - Postovi admina se objavljuju odmah; postovi svih ostalih čekaju odobrenje (od 05)
 - Izmena posta ne-admina ponovo traži odobrenje, a post do odobrenja nije na javnom blogu (od 06)
 - Neodobren post se briše — nema statusa „odbijeno"
+- Limit postova na čekanju: 3 po nalogu i 30 za sve naloge zajedno; admin nema limit (od 15)
 - Vlasnik dobija mejl kad post čeka odobrenje: EmailJS, isti template kao kontakt forma
 - Slika: max 1 MB po slici, dve slike po postu; Vercel prima body do 4,5 MB
 - Slug se ne menja posle kreiranja

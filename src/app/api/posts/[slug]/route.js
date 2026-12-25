@@ -29,7 +29,7 @@ export const GET = async (request, { params }) => {
       return NextResponse.json({ error: MESSAGES.POST_NOT_FOUND }, { status: 404 });
     }
 
-    return new NextResponse(JSON.stringify(post), { status: 200 });
+    return NextResponse.json(post, { status: 200 });
   } catch (error) {
     console.error("GET /api/posts/[slug] failed:", error);
     return NextResponse.json({ error: "Database Error" }, { status: 500 });

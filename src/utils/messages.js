@@ -5,6 +5,10 @@ export const MESSAGES = {
   REGISTER_FAILED: "Something went wrong, there is an error",
   SESSION_EXPIRED: "Your session has expired. Please log in again.",
   POST_NOT_SAVED: "Something went wrong. Your post was not saved.",
+  OWN_PENDING_LIMIT:
+    "You already have 3 posts awaiting approval. Delete one or wait for approval before adding a new one.",
+  TOTAL_PENDING_LIMIT:
+    "There are too many posts awaiting approval right now. Please try again later.",
   POST_NOT_DELETED: "Something went wrong. The post was not deleted.",
   POST_NOT_FOUND: "This post does not exist.",
   DELETE_FORBIDDEN: "You can only delete your own posts.",

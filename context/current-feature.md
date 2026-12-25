@@ -1,4 +1,4 @@
-# Current Feature: 14 — Završni audit
+# Current Feature: 15 — Zaštita i serverske sitnice
 
 ## Status
 
@@ -10,100 +10,66 @@ Completed
 
 <!-- Goals & requirements -->
 
-- **Završni audit celog projekta**, po uzoru na prvi audit (04.11.2026.): samo čitanje i provere. Ne menja se kod, dokumentacija (osim ovog fajla), paketi ni baza; ono što vlasnik izabere radi se u posebnim feature/fix fajlovima
-- **Dokumentacija i stvarno stanje**: `project-overview.md`, `coding-standards.md`, `bitne-stvari.md`, `ai-interaction.md`, `AGENTS.md`, `README.md` i `.env.example` uporediti sa kodom, `package.json` i skriptama; za svako netačno mesto: šta piše, kakvo je stanje, predlog teksta. Unapred uočeno:
-  1. struktura foldera navodi `src/context/ThemeContext.js` (obrisan u 07)
-  2. `api/posts/[slug]/` opisan kao „kasnije izmena i odobravanje" (urađeno u 05 i 06)
-  3. `coding-standards.md` navodi `src/app/dashboard/page.jsx` sa 481 linijom (isečen u 06)
-  4. poglavlje 13 opisuje upozorenje na Vercel-u za tri tajne (rešeno u 02)
-- **Kod**:
-  1. bezbednost: svaki Route Handler (sesija, pravila pristupa, whitelist, validacija, statusi, sirov `error.message` ka klijentu), `authOptions.js`, `NEXT_PUBLIC_`, security header-i
-  2. pravila projekta: serverske/klijentske komponente, `'use client'` samo gde mora, `next/image` (`sizes`, `preload`), `next/link`, inline stilovi, boje preko CSS varijabli, komponente do 200 linija, nekorišćeni importi i promenljive
-  3. nekorišćeno: fajlovi, komponente, stilovi i klase, slike u `public/`, npm skripte, env ključevi, paketi. Zakomentarisani kod se ne prijavljuje ponovo (odluka vlasnika u 12)
-  4. testovi: nepokrivena logika u `src/utils/` i `scripts/`
-  5. Next 16: deprecation upozorenja (build i `node_modules/next/dist/docs/`)
-- **Zavisnosti**: `npm audit`, `npm audit --omit=dev`, `npm outdated` (patch / minor / major); podrška ESLint dodataka za ESLint 10 (tri upozorenja iz 04); `engines`/Node verzija usklađena sa README-om i Vercel-om
-- **Build i provere**: `npm run lint`, `npm run test`, `npm run format:check`, `npm run sass:check`, `npm run build` (upozorenja, veličine ruta), `npm run check:ssr`
-- **Baza**, samo čitanje: `npm run db:info` na dev bazi, indeksi u odnosu na modele, zauzeće od 512 MB. Produkcija samo uz odobrenje vlasnika u sesiji
-- **Živi sajt**: javne stranice i statusi, 404, nepostojeći post, redirect-i starih slug-ova, `sitemap.xml`, `robots.txt`, OG slika i metadata, API bez prijave (401), response header-i
-- **Otvorene stavke iz ranijih feature-a**: History i Notes, sve što je zapisano „za kasnije". Poznato (detalji u feature fajlu 14, tačka 8):
-  1. nepostojeći post vraća 200 (`loading.jsx` pokreće streaming pre `notFound()`; Next dodaje `noindex`)
-  2. `/dashboard` bez prijave vraća 200 (preusmeravanje na login tek u browser-u; API vraća 401)
-  3. `/blog` na produkciji ~1,5–1,8 s (verovatno base64 slike kartica u HTML-u); izmeriti veličinu i vreme
-- **Ishod**: nalazi u Notes, numerisani i grupisani po oblastima, svaki sa Severity (Critical / High / Medium / Low / Info), mestom, problemom i predlogom. Vlasnik odlučuje za svaki: popravka (nov feature/fix fajl), ostaje, ili samo zapis. Ispravka dokumentacije u ovom feature-u samo uz pitanje. Critical se javlja odmah
+- **Limit postova na čekanju** (nalaz 1, Medium):
+  1. `POST /api/posts`: nalog koji nije admin, a već ima N postova sa `approved: false`, dobija grešku i post se ne upisuje; admin nema limit
+  2. pravilo je čista funkcija u `src/utils/postPermissions.js` (ili novom fajlu pored njega), sa testovima; brojanje je `countDocuments` po `ownerId` i `approved: false`
+  3. dashboard prikazuje poruku servera kao i ostale greške forme (postojeći `readErrorMessage` i `Popup`)
+  4. ponašanje M0 cluster-a kad se popuni proveriti u Atlas dokumentaciji i zapisati u Notes
+- **`/dashboard` bez prijave** (nalaz 4, Low): server preusmerava na `/dashboard/login`, status 307. Preusmeravanje u `DashboardClient.jsx` ostaje, za istek sesije dok je stranica otvorena
+- **JSON `content-type`** (nalaz 5, Low): `GET /api/posts` i `GET /api/posts/[slug]` koriste `NextResponse.json(...)`; telo odgovora ostaje isto
+- **`engines`** (nalaz 19, Low): `"engines": { "node": "24.x" }` u `package.json` (spec je tražio `>=20.19.0`, ali bi to na Vercel-u izabralo Node 26)
+- **Security header-i** (nalaz 2, Low): `headers()` za sve rute, u objektu koji `next.config.js` izvozi:
+  1. `X-Content-Type-Options: nosniff`
+  2. `Referrer-Policy: strict-origin-when-cross-origin`
+  3. `X-Frame-Options: DENY` (ili `SAMEORIGIN`)
+  4. `Permissions-Policy` koji gasi kameru, mikrofon i lokaciju
 
 ## Notes
 
 <!-- Any extra notes -->
 
-- Posle plana i feature-a 13; spec: `context/features/14-zavrsni-audit.md`
-- Preduslov ispunjen (16.12.2026.): vlasnik je spojio `develop` u `master` (`7d7de01`, PR #25), deploy na Vercel-u je gotov
-- Provera živog sajta posle spajanja 13 (16.12.2026., spolja, samo čitanje):
-  1. `www` → preusmerava na adresu bez `www`
-  2. 200: `/`, `/blog`, `/portfolio` i tri kategorije, `/contact`, `/privacy`, `/terms`, `/dashboard`, `/dashboard/login`, `/dashboard/register`, `/sitemap.xml` (25 adresa), `/robots.txt` (zabranjuje samo `/api/`), `/opengraph-image`
-  3. 404: nepostojeća adresa i `/portfolio/xyz`; nepostojeći post 200 sa `noindex` (i za Googlebot user-agent)
-  4. `/api/posts`: 16 postova, polja `_id,title,description1,image,slug,createdAt`, bez `ownerId`; post `frontend-developer` i njegov API 200
-  5. bez prijave `?pending=1`, `?mine=1`, `POST`, `PUT`, `PATCH`, `DELETE` → 401
-  6. `/blog/frontend_developer` → 308 na `/blog/frontend-developer`
-  7. početna sadrži Neon, MongoDB, Supabase, Prisma, PostgreSQL i Docker
-  8. vreme: `/blog` 3,4 s prvi put, pa 1,5–1,8 s; ostale stranice 0,2–0,6 s
-- Odluka vlasnika (16.12.2026.): slike ostaju u bazi; za kartice bloga draža je opcija 2 (API ruta + `next/image`), opcija 1 (`thumbnail` u bazi) ostaje kao podsetnik. Vlasnik objavljuje otprilike jedan post na tri meseca. Opisi u feature fajlu 14 (tačka 8.3) i u `bitne-stvari.md`
-- Ograničenja: bez `npm audit fix`, bez instalacije i podizanja paketa, bez upisa u bilo koju bazu. Grana `feature/zavrsni-audit`; menja se samo dokumentacija
+- Prva popravka posle audita 14; spec: `context/features/15-zastita-i-serverske-sitnice.md`, nalazi: `context/features/14-zavrsni-audit-done.md` (brojevi 1, 2, 4, 5 i 19)
+- Otvoreno za potvrdu na startu (odgovori idu ovde, kao Odluke vlasnika):
+  1. koliko postova na čekanju sme jedan nalog da ima (predlog: 3)
+  2. tekst poruke i status kad je limit dostignut (429 ili 403)
+  3. ukupan limit postova na čekanju za sve naloge zajedno (npr. 30), da ili ne
+  4. da li se sajt negde ugrađuje u `iframe` (`X-Frame-Options`); vlasnik traži objašnjenje sa primerom
+  5. CSP se ne uvodi, osim ako vlasnik to izričito traži; vlasnik traži objašnjenje sa primerom
+  6. način preusmeravanja sa `/dashboard` (vidi „Uočeno pri učitavanju")
+  7. vrednost za `engines` (vidi „Provereno u dokumentaciji", stavka 1)
+- Provereno u dokumentaciji (24.12.2026.):
+  1. Vercel: `engines.node` ima prednost nad verzijom iz Project Settings, a `>=` bira najnoviju podržanu. `>=20.19.0` bi zato prebacio sajt sa Node 24 na 26; `24.x` zadržava 24
+  2. Atlas: na M0 je 512 MB tvrd limit, ne može da se pređe; računaju se nekompresovani dokumenti i indeksi, zajedno za sve baze na cluster-u. Za Flex cluster upis preko limita vraća grešku 8000 („you are over your space quota"); za M0 tekst greške nije posebno naveden
+  3. Next: strogi CSP sa nonce-om traži da se sve stranice prave pri svakoj poseti, pa bi početna i portfolio prestali da budu unapred napravljeni
+- Uočeno pri učitavanju (24.12.2026.), sukob u spec-u: `redirect` u `dashboard/page.jsx` neće dati 307. `src/app/dashboard/loading.jsx` i `src/app/loading.jsx` pokreću streaming, pa je status 200 već poslat, a Next preusmerava u browser-u, meta tag-om (Next docs: `streaming.md`, `loading.md`, isti uzrok kao nalaz 9). Opcije:
+  1. `redirect` u `page.jsx`, status ostaje 200; najmanja izmena, radi i bez JavaScript-a
+  2. pravi 307 kroz `src/proxy.js` (Next 16 naziv za middleware), samo za `/dashboard`; nov fajl, provera pre iscrtavanja
+- Odluke vlasnika (24.12.2026.):
+  1. limit po nalogu: 3 posta na čekanju
+  2. status 403, tekst: „You already have 3 posts awaiting approval. Delete one or wait for approval before adding a new one."
+  3. ukupan limit za sve naloge: 30, status 403, tekst mora da kaže razlog: „There are too many posts awaiting approval right now. Please try again later."
+  4. sajt se nigde ne prikazuje u `iframe`-u → `X-Frame-Options: DENY`
+  5. CSP: vlasnik je tražio dodatno objašnjenje; dok ne odluči drugačije, ostaje van ovog feature-a
+  6. `/dashboard` bez prijave: nov `src/proxy.js` sa pravim 307, a `dashboard/page.jsx` se ne menja
+  7. `engines`: `"node": "24.x"` umesto `>=20.19.0`
+- Urađeno (24.12.2026.):
+  1. `getPendingLimitError` i oba limita u `postPermissions.js`, `ownPendingPostsFilter` u `postApproval.js`, `countPendingPosts` u `postsData.js`, dve poruke u `messages.js`; `POST /api/posts` ih poziva posle validacije
+  2. čekanje se broji sa `approved: { $ne: true }`, isto kao lista postova na čekanju, a ne sa `approved: false`
+  3. `src/proxy.js` (`getToken` iz `next-auth/jwt`), samo za `/dashboard`
+  4. `NextResponse.json` u oba `GET`-a; četiri header-a u `next.config.js`; `engines` u `package.json` i `package-lock.json`; README, `project-overview.md` i `bitne-stvari.md` usklađeni
+- Poznato ograničenje: broj se čita pre upisa, pa više zahteva poslatih u istom trenutku može da pređe limit; kad su upisani, sledeći se odbijaju
+- Provere (24.12.2026.): `lint`, 179 testova u 19 fajlova, `format:check`, `build` i `check:ssr` prolaze. Production server na dev bazi, privremeni test nalog (obrisan, baza ista kao pre: 20 postova, 6 korisnika): `/dashboard` bez prijave i sa lažnim cookie-jem 307 na login, sa prijavom 200; 4. post 403, posle brisanja jednog opet 201; 30. ukupno 201, a 31. 403; `application/json` na oba `GET`-a; header-i na `/`, `/blog`, `/api/posts`, `/dashboard/login` i `/icon.png`; redirect starog slug-a 308
+- Review (24.12.2026.), headless Chrome na dev bazi: poruka o limitu se vidi u prozoru preko forme (postojeći `Popup`, ne ispod forme), forma ostaje popunjena, u bazi su samo 3 posta; link „Dashboard" sa bloga vodi na login bez prijave, a na dashboard posle prijave u drugom tabu, iako ga Next učitava unapred. `sass:check` prolazi
+- Uočeno u review-u, nije iz ovog feature-a: ako je cookie ispravan, a browser ne dobije sesiju (`/api/auth/session` ne odgovori), dashboard i login se naizmenično otvaraju. `proxy.js` tu propušta zahtev, a preusmeravaju `DashboardClient.jsx` i `login/page.jsx`. Izazvano samo veštački. Dodato u feature fajl 17 (zahtev 5)
+- Vlasnik je u browser-u proverio (24.12.2026.): admin bez limita, prijava preko Google-a i odjava rade. Poruka u prozoru preko forme, sa dugmetom „All right", ostaje takva (odluka vlasnika)
+- Bez promene šeme baze i bez migracije. Zakomentarisani kod u `next.config.js` se ne dira
+- Pre koda pročitati: Next 16 `headers()` i `redirect` (`node_modules/next/dist/docs/`), Mongoose `countDocuments`, Vercel `engines`
 - Vitest u ovom okruženju pada sa „Cannot read properties of undefined (reading 'config')" kad je cwd `d:\` (malo slovo); iz `D:\` prolazi — okruženje, ne kod
 - Testiranje:
-  1. sve komande iz Zavisnosti, Build i provere i Baza su pokrenute, a rezultati (brojevi, upozorenja) su u Notes
-  2. živi sajt proveren posle spajanja 13 u `master`
-  3. svaki nalaz ima mesto u kodu ili dokumentaciji i Severity
-- Provere (16.12.2026., grana `feature/zavrsni-audit`, Node 24.11.1, npm 11.6.2):
-  1. `npm audit` i `npm audit --omit=dev`: 0 vulnerabilities
-  2. `npm run lint` (oko 25 s), 167 testova u 18 fajlova, `format:check`, `sass:check` (31 par), `build` (Next 16.4.6, Turbopack, 23 stranice, bez ijednog upozorenja) i `check:ssr` prolaze
-  3. dev baza (`db:info` i čitanje indeksa): 20 postova, 6 korisnika, 7,8 MB podataka, 12,1 MB storage. Indeksi odgovaraju modelima: `posts` → `slug` unique, `ownerId`; `users` → `name` unique, `email` unique. Prva slika posta prosečno 211 KB (najviše 1,26 MB), obe slike prosečno 396 KB po postu (kao base64 tekst). Produkciona baza nije čitana (traži odobrenje vlasnika)
-  4. živi sajt, dodatno: `/blog` 2.133.090 B HTML-a (1.533.885 B sa gzip-om), TTFB oko 0,44 s, ukupno 1,7–2,1 s, a posle pauze 6,6 s (TTFB 2,6 s); `/api/posts` 1.020.569 B; početna 42 KB sa gzip-om, 0,3 s. `x-vercel-id: fra1::iad1` (funkcije rade u US East). TCP konekcija ka cluster-u iz Srbije oko 40 ms
-  5. Vercel Hobby, optimizacija slika (docs, 16.12.2026.): 5K transformacija, 300K cache read i 100K cache write mesečno (8 KB jedinice). Preko limita nove slike dobijaju 402, a već optimizovane rade dalje. Deploy ne poništava cache. GIF se ne optimizuje
-- Nalazi audita (16.12.2026.), po oblastima:
-  - **A. Bezbednost i podaci**
-    1. **Medium** — nema ograničenja broja postova po nalogu, a registracija je otvorena. Jedan post može imati oko 2,8 MB (dve slike po 1 MB kao base64), a M0 cluster od 512 MB dele produkcija i dev. Jedan nalog sa oko 180 postova na čekanju može da popuni cluster, a tada ni vlasnik ne može da upisuje (ponašanje M0 posle limita potvrditi u Atlas docs pri popravci). Gde: `POST /api/posts`, `api/auth/register`. Predlog: limit postova na čekanju po nalogu ne-admina (npr. 3), sa porukom koju vlasnik odobri
-    2. **Low** — nema security header-a osim HSTS-a (dolazi od Vercel-a): nema `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`/`frame-ancestors`, `Permissions-Policy`. Gde: `next.config.js` (nema `headers()`). Predlog: osnovni header-i u `headers()`; CSP posebno i oprezno (EmailJS, inline skripta `next-themes`)
-    3. **Low** — email se ne normalizuje: registracija čuva email kako je upisan (samo `trim`), a login traži tačno isti string, bez `trim`-a. Isti email sa drugačijim velikim slovima je drugi nalog, a prijava ne uspeva ako se slova razlikuju. Gde: `api/auth/register/route.js`, `authOptions.js`. Predlog: `trim` + mala slova na oba mesta, uz prethodnu proveru duplikata u bazama
-    4. **Low** — `/dashboard` bez prijave vraća 200, a na login se prelazi tek u browser-u (`DashboardClient.jsx`). Podaci ne cure (API vraća 401). Predlog: `redirect` na serveru u `page.jsx`, kao na stranici za prijavu
-    5. **Low** — `GET /api/posts` i `GET /api/posts/[slug]` vraćaju `content-type: text/plain` (`new NextResponse(JSON.stringify(...))`, `route.js:46`, `[slug]/route.js:32`). Predlog: `NextResponse.json`
-    6. **Info** — login nema ograničenje broja pokušaja; bcrypt usporava pogađanje. Predlog: ostaviti
-  - **B. Performanse**
-    7. **Medium** — `/blog` šalje 2,1 MB HTML-a, jer su base64 slike svih kartica u stranici; server odgovara za oko 0,44 s, a ostatak je prenos. Predlog: opcija 2 iz feature fajla 14 (tačka 8.3); po limitima iz Provere 5 staje u Hobby plan. GIF se tada ne umanjuje
-    8. **Medium** — Vercel funkcije rade u `iad1` (US East), a cluster je po odzivu verovatno u Evropi, pa svaki upit ka bazi prelazi Atlantik. Predlog: vlasnik u Atlas UI proveri region cluster-a; ako je Evropa, na Vercel-u podesiti Function Region na najbliži (npr. `fra1`), bez izmene koda
-    9. **Low** — nepostojeći post vraća 200 sa `noindex` (zbog `loading.jsx`). Predlog: ostaviti (detalji u feature fajlu 14, tačka 8.1)
-  - **C. Pravila projekta**
-    10. **Low** — `src/app/not-found.js` je ceo `'use client'` zbog brojača i preusmeravanja posle 60 s; tekst i slika mogu biti serverski, a brojač u posebnoj klijentskoj komponenti. Uvozi i `./globals.css`, koji je već u root layout-u. Izmena pomera kod uz komentar „// Time in seconds" → pitati
-    11. **Low** — `portfolio/[category]/JustLinks.jsx` je klijentski samo zbog `usePathname`, a kategorija je već u `params` stranice. Predlog: prop iz stranice, komponenta serverska
-    12. **Low** — preko 200 linija: `PostForm.jsx` (220), `Navbar.jsx` (214)
-    13. **Info** — postojeći inline stilovi: `contact/`, `privacy/` i `terms/loading.jsx` (i umesto `Spinner`-a imaju običan tekst), `LoginClient.jsx:35`, `DashboardClient.jsx:61`, `OwnPosts.jsx:24`, `ScrollButton.jsx:35`. Ostaju dok ih feature ne traži
-    14. **Info** — `ClickButton.jsx` ima `'use client'` bez hook-ova; bezopasno
-  - **D. Nekorišćeno**
-    15. **Info** — 6 fajlova u `public/` bez ijedne reference u kodu: `favico-logo-96-…ico`, `hero.svg`, `homePage/about/dark-…webp`, `logo-96-…png`, `small-logo-…-48.png`, `small-logo-….png`. U 12 su ostavljeni; mogu da se obrišu ako ih ne koristi nijedan drugi sajt
-    16. **Info** — sve komponente, `utils` fajlovi i paketi iz `dependencies` se koriste; env ključevi iz koda su svi u `.env.example`
-  - **E. Zavisnosti**
-    17. **Low** — novije verzije: patch/minor `next` i `eslint-config-next` 16.5.2 (sada 16.4.6), `mongoose` 9.13.6 (9.13.4), `eslint` 10.17.0, `eslint-config-prettier` 10.2.0, `prettier` 3.10.3, `sass` 1.109.0, `vitest` 5.1.2; major `@emailjs/browser` 5.0.3 (4.4.1), `bcryptjs` 3.0.3 (2.4.3). Predlog: poseban feature za patch/minor sa čitanjem release notes; major odvojeno, samo ako ima razloga
-    18. **Info** — `eslint-plugin-react`, `eslint-plugin-jsx-a11y` i `eslint-plugin-import` (iz `eslint-config-next`) i dalje ne navode ESLint 10 u `peerDependencies`; `react-hooks` navodi. Lint radi
-    19. **Low** — `package.json` nema `engines`, a README traži Node 20.19+. Predlog: `"engines": { "node": ">=20.19.0" }`
-  - **F. Dokumentacija i stvarno stanje**
-    20. **Low** — `project-overview.md`: (1) §5 navodi `src/context/ThemeContext.js` (obrisan u 07); (2) §5 `api/posts/[slug]/` „kasnije izmena i odobravanje" (urađeno); (3) §5 `PageComponents` ne pominje `dashboard/`; (4) §3 nema `next-themes` (tema); (5) §8 „ime potvrđuje `db:info` u feature-u 01, komentari u modelima pominju `jovicData`" → baze su `jovicData` i `jovicData-dev`; (6) §13 opisuje početno stanje (8 ključeva, upozorenje na Vercel-u, „tačna imena potvrđuje vlasnik u 00"), a sve je rešeno u 00–02
-    21. **Low** — `coding-standards.md`: `dashboard/page.jsx` „481 linija" (isečen u 06); stranice „se u feature-u 02 prebacuju" i „`TabTitle` se uklanja u feature-u 02" (urađeno)
-    22. **Low** — `AGENTS.md`: Lint „radi od feature-a 04; do tada `next lint` nema konfiguraciju" (zastarelo); u Commands nedostaju `npm run icons` i `db:migrate-02/05` (README ih ima)
-    23. **Low** — `README.md`: „Auth and post ownership" i „Post approval" ne pominju izmenu posta (samo vlasnik, ponovno odobrenje za ne-admina); u „Authentication" nema prijave email-om i lozinkom; link za NextAuth vodi na authjs.dev (v5), a projekat koristi v4 (next-auth.js.org)
-    24. **Info** — `bitne-stvari.md`: „`TabTitle` se briše", „`robots` blok se briše", „CORS header-i se uklanjaju" napisani su kao buduće radnje, a urađeni su. `.env.example` je usklađen sa kodom
-  - **G. Otvorene stavke iz History-ja**
-    25. **Info** — sve što je zapisano „za kasnije" je zatvoreno (glatko skrolovanje, poruke ispod formi, premeštanje `SlugCard`-a, serverske komponente početne, Preview i produkcioni postovi), osim nepostojećeg posta (nalaz 9). Nepotvrđeno: ponovna provera slike za deljenje na LinkedIn-u posle 11 (vlasnik)
-- Odluke vlasnika posle nalaza (16.12.2026.):
-  1. dokumentacija (nalazi 20–24) se ispravlja odmah, u ovom feature-u
-  2. ostalo se ne popravlja u 14; za popravke su napravljeni feature fajlovi, redom: `15-zastita-i-serverske-sitnice.md` (nalazi 1, 2, 4, 5, 19), `16-brzina-bloga.md` (7, 8, 9), `17-email-paketi-i-pravila.md` (3, 10, 11, 12, 15, 17)
-  3. odluke o nepostojećem postu (9) i o šest nekorišćenih slika (15) donose se kad dođu na red; tačne adrese i imena fajlova su u fajlovima 16 i 17
-- Ispravljena dokumentacija (16.12.2026.):
-  1. `project-overview.md`: §3 red za temu (`next-themes`); §5 bez `ThemeContext.js`, `[slug]` sa izmenom i odobravanjem, `PageComponents` sa dashboard-om, red za ostale `utils` fajlove; §8 imena baza `jovicData` i `jovicData-dev`; §13 uvod opisuje sadašnje stanje umesto početnog; §15 red „Posle audita" (15, 16, 17)
-  2. `coding-standards.md`: bez „481 linija"; prebacivanje stranica i uklanjanje `TabTitle` u prošlom vremenu
-  3. `AGENTS.md`: Lint bez zastarele napomene; dodate komande za migracije i `npm run icons`
-  4. `README.md`: NextAuth v4 sa linkom na next-auth.js.org, CredentialsProvider (email i lozinka), izmena posta u „Auth and post ownership" i nova stavka 4 u „Post approval" (samo vlasnik menja, ponovno odobrenje, mejl i pri izmeni)
-  5. `bitne-stvari.md`: `TabTitle`, `robots` blok i CORS u prošlom vremenu
-  6. nalazi audita kopirani u feature fajl 14 (poglavlje Nalazi), jer se Notes menjaju pri učitavanju sledećeg feature-a
+  1. Vitest za pravilo limita: ispod limita, na limitu, admin bez limita, nalog bez sesije
+  2. ručno na dev bazi: test nalog pravi postove do limita, sledeći dobija poruku; admin pravi post bez limita; posle brisanja posta na čekanju opet može nov
+  3. `curl`: `/dashboard` bez prijave → 307 ka `/dashboard/login` (zavisi od izabrane opcije preusmeravanja); `GET /api/posts` → `content-type: application/json`; security header-i na `/`, `/blog` i `/api/posts`; dashboard i blog i dalje rade
+  4. `npm run lint`, `npm run test`, `npm run build`, `npm run check:ssr` prolaze; `npm run sass:check` ako se menjaju stilovi
 
 ## History
 
@@ -234,3 +200,11 @@ Posle puštanja nove verzije paketa za bazu u produkciju urađen je završni aud
 Nijedan nalaz nije Critical ni High. Najvažniji su tri Medium nalaza. Broj postova po nalogu nije ograničen, pa bi jedan nalog mogao da popuni zajedničku bazu. Stranica bloga šalje oko 2 MB, jer su slike svih kartica ugrađene u nju. Funkcije sajta rade u SAD, a baza je verovatno u Evropi. Ostali nalazi su sitni: preusmeravanje sa dashboard-a tek u browser-u, način na koji API označava svoje odgovore, nedostatak osnovnih bezbednosnih header-a, email koji razlikuje velika i mala slova, novije verzije paketa, dve komponente koje mogu da budu serverske, dve preko 200 linija i šest nekorišćenih slika. Nepostojeći post i dalje vraća status kao da stranica postoji, ali je skriven od pretraživača.
 
 Po odluci vlasnika, dokumentacija je odmah usklađena sa stvarnim stanjem projekta, a za ostale nalaze su napravljena tri nova feature-a, redom: zaštita i serverske sitnice, brzina bloga, pa email, paketi i pravila projekta. Slike ostaju u bazi, a za kartice bloga vlasnik je izabrao rešenje u kome ih sajt umanjuje pri prikazu. Druga opcija ostaje zapisana kao podsetnik. O nepostojećem postu i nekorišćenim slikama vlasnik odlučuje kad ti feature-i dođu na red. Nalazi su sačuvani i u opisu ovog feature-a, da ostanu i posle učitavanja sledećeg.
+
+### Thursday, 24.12.2026. | 13:24 — Zaštita i serverske sitnice
+
+Otvorena registracija više ne može lako da popuni bazu. Jedan nalog može da ima najviše tri posta na čekanju, a svi nalozi zajedno najviše trideset, jer jedan čovek može da napravi više naloga. Preko limita server odbija nov post i vraća poruku koja kaže razlog, a dashboard je prikazuje u prozoru preko forme, pa upisani tekst ostaje. Kad se neki post obriše ili odobri, može da se napravi nov. Vlasnik sajta nema limit. Tekstove poruka i brojeve je odobrio vlasnik. Ostaje jedno poznato ograničenje: više zahteva poslatih u istom trenutku može da pređe limit, ali se svi sledeći odbijaju.
+
+Dashboard bez prijave sada već na serveru vodi na stranicu za prijavu, sa pravim statusom za preusmeravanje. Preusmeravanje u samoj stranici to ne bi moglo, jer server zbog prikaza učitavanja prvo pošalje uspešan status, pa je provera u posebnom fajlu koji se izvršava pre stranice. Javni API svoje odgovore sada označava kao JSON. Sajt šalje i četiri osnovna bezbednosna header-a, a prikazivanje sajta unutar drugih sajtova je zabranjeno, jer ga vlasnik nigde ne koristi. Stroža pravila o tome odakle stranica sme da učita skripte nisu uvedena, jer bi tražila da se sve stranice prave pri svakoj poseti.
+
+Verzija Node.js-a je upisana u projekat kao 24. Prvobitno planirani zapis bi na Vercel-u izabrao noviju verziju 26, što je otkriveno u dokumentaciji pre izmene. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze. Limiti, preusmeravanje i header-i su provereni na production serveru sa dev bazom, uz privremene test naloge koji su obrisani, a vlasnik je u browser-u proverio svoj nalog bez limita, prijavu i odjavu. Usput je uočeno da se dashboard i prijava mogu naizmenično otvarati ako browser ne dobije podatke o sesiji; to je zapisano za feature sa email-om, paketima i pravilima projekta.

@@ -21,6 +21,11 @@ Treća popravka posle završnog audita (14). Email se pri registraciji i prijavi
    2. `src/app/portfolio/[category]/JustLinks.jsx` je klijentski samo zbog `usePathname`, a kategorija je već u `params` stranice. Kategorija se prosleđuje kao prop, a komponenta postaje serverska; izgled i aktivno dugme ostaju isti;
    3. preko 200 linija: `PostForm.jsx` (220) i `Navbar.jsx` (214). Odluka vlasnika (vidi Otvoreno).
 4. **Nekorišćene slike u `public/`** (nalaz 15, Info), samo odluka vlasnika, vidi Otvoreno.
+5. **Dashboard i login se naizmenično otvaraju** (uočeno u review-u feature-a 15, 24.12.2026., Low):
+   1. stanje: ako je cookie za prijavu ispravan, a browser ne dobije podatke o sesiji (npr. `/api/auth/session` ne odgovori), `DashboardClient.jsx` šalje na login, a `login/page.jsx` na serveru vidi sesiju i vraća na dashboard, i tako bez prestanka. `src/proxy.js` tu propušta zahtev, jer je cookie ispravan;
+   2. izazvano je samo veštački, na production build-u: prijava kroz `fetch` u već otvorenoj stranici, bez ponovnog učitavanja (oko 20 preusmeravanja za 5 s). Prijava u drugom tabu ne pravi problem;
+   3. prvo ponoviti problem (npr. blokirati `/api/auth/session` u DevTools-u) i proveriti da li je postojao i pre feature-a 15, pa predložiti rešenje vlasniku pre koda;
+   4. posle popravke i dalje mora da radi: istek sesije dok je dashboard otvoren vodi na login, a ulogovan korisnik koji otvori login ide pravo na dashboard, bez prikaza prazne forme.
 
 ## Otvoreno za potvrdu na startu
 
@@ -44,7 +49,7 @@ Treća popravka posle završnog audita (14). Email se pri registraciji i prijavi
 
 1. Pre koda pročitati aktuelnu dokumentaciju za sve što se menja (Next 16 `not-found`, Context7 za Next i Mongoose release notes).
 2. Šema baze se ne menja; migracija samo ako vlasnik izabere opciju 1.1.
-3. Nalazi su u feature fajlu 14 (poglavlje Nalazi), brojevi 3, 10, 11, 12, 15 i 17.
+3. Nalazi su u feature fajlu 14 (poglavlje Nalazi), brojevi 3, 10, 11, 12, 15 i 17. Zahtev 5 nije iz audita, nego iz review-a feature-a 15.
 
 ## Testiranje
 
@@ -52,7 +57,8 @@ Treća popravka posle završnog audita (14). Email se pri registraciji i prijavi
 2. Ručno na dev bazi: registracija sa velikim slovima u email-u, prijava istim email-om sa drugačijim velikim slovima, poruka za zauzet nalog; prijava preko Google-a.
 3. Posle paketa: ceo sajt na dev bazi (blog, post, dashboard, prijava), `npm audit`.
 4. Stranica za nepostojeću adresu (brojač i povratak na početnu posle 60 s) i portfolio kategorije (aktivno dugme) izgledaju i rade isto kao pre.
-5. `npm run lint`, `npm run test`, `npm run format:check`, `npm run build`, `npm run check:ssr` prolaze; `npm run sass:check` ako se menjaju stilovi.
+5. Dashboard i login: bez odgovora sa `/api/auth/session` nema naizmeničnog otvaranja; istek sesije, prijava (email i Google) i odjava rade kao pre.
+6. `npm run lint`, `npm run test`, `npm run format:check`, `npm run build`, `npm run check:ssr` prolaze; `npm run sass:check` ako se menjaju stilovi.
 
 ## Reference
 
