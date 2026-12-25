@@ -6,6 +6,11 @@ Druga popravka posle završnog audita (14). Blog stranica šalje oko 2,1 MB HTML
 
 ## Zahtevi
 
+0. **Brzina učitavanja cele blog stranice**:
+   1. stanje: Kada se uđe na blog stranicu treba joj dosta vremena da se prikaže. Bukvalno se loader previše vrti koliko joj treba vremena da se učita i prikaže
+   2. šta razmotriti da se uradi: da li bi imalo smisla da se na primer uradi paginacija na stranici bloga? I da se prikaže samo prvih 9 ili čak samo 6 blogova po stranici? Toga trenutno nema i prikazuju se svi blogovi odjednom i samim tim se povlače sve slike odjednom iz baze koje su teške. Ideja bi bila da se posle paginacije povleče smao te slike koje su trenutno na stranici, a ako korisnik klikne na paginaciji sledeći deo, tek onda da povuče ostale slike.
+   3. Predlog: Kada se razmotri ceo feature i razmotri ova opcija o paginaciji, predložiti programeru optimalno rešenje. Ne uvoditi sada paginaciju, već ako se saglasite, napravi feature 16-a-paginacija-bloga.md u kojem bi bilo to kako i šta da se promeni da se uvede paginacija. Obavezno voditi računa o tome da što više stvari, komponenti i stranica budu servrske koje mogu. Samo ono što mora klijentsko, vadi se u posebnu komponentu
+
 1. **Region Vercel funkcija** (nalaz 8, Medium), bez izmene koda:
    1. stanje: odgovori imaju `x-vercel-id: fra1::iad1`, pa funkcije rade u `iad1` (US East). TCP konekcija ka cluster-u iz Srbije je oko 40 ms, pa je cluster verovatno u Evropi, i svaki upit ka bazi prelazi Atlantik;
    2. vlasnik u Atlas UI proveri region cluster-a `jovic-dev-cluster`. Claude Code daje korake klik po klik, posle provere aktuelnog izgleda u Atlas dokumentaciji;
@@ -49,5 +54,5 @@ Druga popravka posle završnog audita (14). Blog stranica šalje oko 2,1 MB HTML
 - @context/project-overview.md
 - @context/coding-standards.md
 - @context/current-feature.md (History)
-- @context/features/14-zavrsni-audit.md
+- @context/features/14-zavrsni-audit-done.md
 - @context/features/10-podaci-i-performanse-bloga-done.md

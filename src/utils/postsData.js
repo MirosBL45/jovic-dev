@@ -10,9 +10,10 @@ import {
   ownPostsFilter,
   publicPostFilter,
 } from "@/utils/postApproval";
+import { getPostImageUrl } from "@/utils/postImage";
 
 // Only what a card in the blog list shows, so the list never pulls the content and the second image.
-export const BLOG_LIST_FIELDS = "_id title slug image description1 createdAt";
+export const BLOG_LIST_FIELDS = "_id title slug description1 createdAt updatedAt";
 
 // the whole post except ownerId
 export const FULL_POST_FIELDS = "-ownerId";
@@ -34,8 +35,20 @@ async function findPosts(filter, fields) {
   return posts.map(toPlainPost);
 }
 
-export function getPublicPosts() {
-  return findPosts(PUBLIC_POSTS_FILTER, BLOG_LIST_FIELDS);
+// image is the address of the image, not the image itself
+export async function getPublicPosts() {
+  const posts = await findPosts(PUBLIC_POSTS_FILTER, BLOG_LIST_FIELDS);
+  return posts.map((post) => ({ ...post, image: getPostImageUrl(post.slug, post.updatedAt) }));
+}
+
+// The first image of an approved post, as the data URL from the database.
+// The version is part of the filter, so an old or made-up address finds nothing.
+export async function getPublicPostImage(slug, updatedAt) {
+  await connectToDB();
+  const post = await Post.findOne({ ...publicPostFilter(slug), updatedAt })
+    .select("image")
+    .lean();
+  return post?.image ?? null;
 }
 
 export function getOwnPosts(ownerId) {

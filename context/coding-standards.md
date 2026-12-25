@@ -48,7 +48,8 @@
 
 - Use `next/image` by default (automatic optimization, lazy loading, layout shift prevention)
 - `sizes` obavezno kad slika nije fiksne render veličine — bez `sizes` browser pretpostavlja `100vw` i preuzima nepotrebno veliku sliku
-- Slike blog postova su base64 `data:` URL-ovi iz baze; `next/image` ih ne optimizuje i to je očekivano
+- Slike blog postova su base64 `data:` URL-ovi iz baze. Kartice bloga ih dobijaju preko rute `/api/posts/[slug]/image/[version]`, pa ih `next/image` umanjuje (od feature-a 16); na stranici posta i u dashboard-u su i dalje `data:` URL-ovi, koje `next/image` ne optimizuje, i to je očekivano
+- Adresa slike posta se pravi samo sa `getPostImageUrl` iz `src/utils/postImage.js`; svaka nova lokalna putanja za `next/image`, osim statičkih import-a, mora u `images.localPatterns` (`next.config.js`), sa `search: ""`
 - `priority` / `preload`: samo za LCP sliku (npr. logo u Navbar-u). Next.js 16 deprecira `priority` u korist `preload` — od feature-a 04 koristiti `preload`
 - `alt` i `title` atributi sa imenom vlasnika („… | Miroslav Jovic Frontend Developer") su namerni zbog SEO-a — ne menjati ih i koristiti isti obrazac za nove slike sajta
 - SVG logo i ikonice: postojeći obrazac (static import kroz `next/image`) ostaje

@@ -20,7 +20,9 @@ Ovde idu samo ultrakratke teze — jedna odluka ili savet po redu, bez objašnja
 - Slike: base64 u bazi, max 1 MB po slici, dve po postu
 - Obaveštenje o postu na čekanju: EmailJS, isti template kao kontakt forma
 - Vlasnik objavljuje malo postova (otprilike jedan na tri meseca)
-- Slike ostaju u bazi; za kartice bloga draža je opcija sa API rutom i `next/image`, a umanjena kopija u bazi je rezerva (oba opisa u 14)
+- Slike ostaju u bazi; kartice bloga ih dobijaju preko API rute i `next/image`, a umanjena kopija u bazi je rezerva (opis u 14)
+- Paginacija bloga se ne uvodi, osim ako merenja pokažu da treba
+- Nepostojeći post vraća status 200 uz `noindex`; tako ostaje
 - Svi postojeći postovi su vlasnikovi, pisani preko Google naloga
 
 ## Baza

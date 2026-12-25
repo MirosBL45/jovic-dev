@@ -17,6 +17,7 @@ import {
   getOwnPosts,
   getPendingPosts,
   getPublicPost,
+  getPublicPostImage,
   getPublicPosts,
   toPlainPost,
 } from "./postsData";
@@ -56,7 +57,7 @@ describe("toPlainPost", () => {
 describe("field lists", () => {
   it("the blog list reads only what a card shows", () => {
     expect(BLOG_LIST_FIELDS.split(" ").sort()).toEqual(
-      ["_id", "createdAt", "description1", "image", "slug", "title"].sort()
+      ["_id", "createdAt", "description1", "slug", "title", "updatedAt"].sort()
     );
   });
 
@@ -70,8 +71,8 @@ describe("post lists", () => {
     vi.clearAllMocks();
   });
 
-  it("getPublicPosts reads approved posts with the card fields only", async () => {
-    const select = mockQuery(find, [{ _id: objectId, createdAt }]);
+  it("getPublicPosts reads approved posts with the card fields and the address of the image", async () => {
+    const select = mockQuery(find, [{ _id: objectId, slug: "a", createdAt, updatedAt }]);
 
     const posts = await getPublicPosts();
 
@@ -79,7 +80,13 @@ describe("post lists", () => {
     expect(find).toHaveBeenCalledWith(PUBLIC_POSTS_FILTER);
     expect(select).toHaveBeenCalledWith(BLOG_LIST_FIELDS);
     expect(posts).toEqual([
-      { _id: "65a1b2c3d4e5f60718293a4b", createdAt: "2026-11-27T19:13:00.000Z" },
+      {
+        _id: "65a1b2c3d4e5f60718293a4b",
+        slug: "a",
+        createdAt: "2026-11-27T19:13:00.000Z",
+        updatedAt: "2026-11-28T10:00:00.000Z",
+        image: `/api/posts/a/image/${updatedAt.getTime()}`,
+      },
     ]);
   });
 
@@ -140,5 +147,28 @@ describe("getPublicPost", () => {
     mockQuery(findOne, null);
 
     expect(await getPublicPost("missing")).toBeNull();
+  });
+});
+
+describe("getPublicPostImage", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("reads only the image of an approved post in that version", async () => {
+    const select = mockQuery(findOne, { _id: objectId, image: "data:image/png;base64,AA==" });
+
+    const image = await getPublicPostImage("my-post", updatedAt);
+
+    expect(connectToDB).toHaveBeenCalled();
+    expect(findOne).toHaveBeenCalledWith({ slug: "my-post", approved: true, updatedAt });
+    expect(select).toHaveBeenCalledWith("image");
+    expect(image).toBe("data:image/png;base64,AA==");
+  });
+
+  it("returns null when there is no such post", async () => {
+    mockQuery(findOne, null);
+
+    expect(await getPublicPostImage("missing", updatedAt)).toBeNull();
   });
 });
