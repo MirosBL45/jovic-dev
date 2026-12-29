@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 // stuff for data
 import connectToDB from "@/utils/db";
 import User from "@/models/User";
+import { normalizeEmail } from "@/utils/GeneralFunctions";
 import { MESSAGES } from "@/utils/messages";
 import { validateRegistration } from "@/utils/registerValidation";
 
@@ -30,7 +31,7 @@ export const POST = async (request) => {
 
     const newUser = new User({
       name: name.trim(),
-      email: email.trim(),
+      email: normalizeEmail(email),
       password: hashedPassword,
     });
 

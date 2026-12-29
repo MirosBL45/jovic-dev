@@ -65,5 +65,5 @@ Treća popravka posle završnog audita (14). Email se pri registraciji i prijavi
 - @context/project-overview.md
 - @context/coding-standards.md
 - @context/current-feature.md (History)
-- @context/features/14-zavrsni-audit.md
+- @context/features/14-zavrsni-audit-done.md
 - @context/features/12-slike-pregled-koda-i-kraj-plana-done.md

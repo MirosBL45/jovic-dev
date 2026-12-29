@@ -29,6 +29,8 @@
     img {
       width: 363px;
       height: 210px;
+      // the project images have round corners in the file itself, so the blur shown before them needs the same
+      border-radius: var(--medium-border-radius);
     }
   }
 

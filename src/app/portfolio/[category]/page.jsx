@@ -62,7 +62,7 @@ async function Category({ params }) {
 
   return (
     <>
-      <JustLinks />
+      <JustLinks category={category} />
       <header>
         <h2 className={styles.catTitle}>{category}</h2>
       </header>

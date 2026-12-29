@@ -11,6 +11,7 @@ Ovde idu samo ultrakratke teze — jedna odluka ili savet po redu, bez objašnja
 - Neodobren post se briše — nema statusa „odbijeno"
 - Limit postova na čekanju: 3 po nalogu, 30 ukupno; admin bez limita
 - Registracija: ime 3–35, lozinka 10–72 karaktera
+- Email se čuva i traži malim slovima, bez razmaka na krajevima
 - Admin sekcija je na vrhu dashboard-a, iznad forme; ceo post se vidi proširivanjem kartice („Show full post")
 - Greške u dashboard-u se prikazuju u prozoru preko forme, sa dugmetom „All right"
 - Vlasnik posta = `ownerId` (provider + ID naloga), nikad ime ni email
@@ -21,7 +22,7 @@ Ovde idu samo ultrakratke teze — jedna odluka ili savet po redu, bez objašnja
 - Obaveštenje o postu na čekanju: EmailJS, isti template kao kontakt forma
 - Vlasnik objavljuje malo postova (otprilike jedan na tri meseca)
 - Slike ostaju u bazi; kartice bloga ih dobijaju preko API rute i `next/image`, a umanjena kopija u bazi je rezerva (opis u 14)
-- Paginacija bloga se ne uvodi, osim ako merenja pokažu da treba
+- Paginacija bloga se ne uvodi (izmereno posle 16: `/blog` ima 15 KB i učitava se za 0,2–0,4 s)
 - Nepostojeći post vraća status 200 uz `noindex`; tako ostaje
 - Svi postojeći postovi su vlasnikovi, pisani preko Google naloga
 
@@ -73,4 +74,6 @@ Ovde idu samo ultrakratke teze — jedna odluka ili savet po redu, bez objašnja
 - Sajt se nigde ne prikazuje u `iframe`-u (`X-Frame-Options: DENY`)
 - Node 24 (`engines` u `package.json` ima prednost nad podešavanjem na Vercel-u)
 - next-auth ostaje v4 (podržava Next 16 i React 19)
+- Otvoren dashboard ide na login tek kad server potvrdi da sesije nema
+- Next-ovi podsetnici za AI alate o novim verzijama su isključeni (`agentUpgrade: false`)
 - Sajt je na engleskom; komunikacija sa vlasnikom na srpskom

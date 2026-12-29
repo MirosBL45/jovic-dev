@@ -8,6 +8,10 @@ const nextConfig = {
 // module.exports = nextConfig
 
 module.exports = {
+  experimental: {
+    // Next versions are upgraded by hand, so `next dev` writes no upgrade instructions for AI tools into AGENTS.md
+    agentUpgrade: false,
+  },
   images: {
     // Images of blog posts from the database, only without a query, so nobody can make Next optimize the same image many times.
     // Images imported from public/ are always allowed.

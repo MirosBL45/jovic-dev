@@ -5,6 +5,7 @@ import Image from "next/image";
 
 // components
 import ClickButton from "@/components/CustomInputs/Buttons/ClickButton";
+import { MESSAGES } from "@/utils/messages";
 
 // style
 import styles from "./OwnPosts.module.css";
@@ -13,14 +14,16 @@ import styles from "./OwnPosts.module.css";
 import { IoCloseCircleOutline } from "react-icons/io5";
 
 // The posts of the logged in user, with Edit and Delete on each one.
-function OwnPosts({ posts, isLoading, editingSlug, disabled, onEdit, onDelete }) {
+function OwnPosts({ posts, isLoading, notLoaded, editingSlug, disabled, onEdit, onDelete }) {
   return (
     <div className={styles.previousPosts}>
       <h3>
         Your {"<"}previous{">"} posts
       </h3>
       <aside className={styles.posts}>
-        {isLoading ? (
+        {notLoaded ? (
+          <div className={styles.displayed}>{MESSAGES.OWN_POSTS_NOT_LOADED}</div>
+        ) : isLoading ? (
           <p style={{ marginTop: "50px", fontSize: "25px" }}>
             We are loading your posts, they are heavy, think about it...
           </p>

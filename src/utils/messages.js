@@ -18,4 +18,5 @@ export const MESSAGES = {
   APPROVE_INVALID: "Only { approved: true } can be sent.",
   POST_NOT_APPROVED: "Something went wrong. The post was not approved.",
   PENDING_NOT_LOADED: "Something went wrong. Posts awaiting approval were not loaded.",
+  OWN_POSTS_NOT_LOADED: "Something went wrong. Your posts were not loaded.",
 };
