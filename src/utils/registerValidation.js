@@ -1,4 +1,4 @@
-import { isInputLengthValid, isValidEmail } from "./GeneralFunctions";
+import { isInputLengthValid, isValidEmail, normalizeEmail } from "./GeneralFunctions";
 
 // Used by the register form (browser) and by /api/auth/register (server).
 // 72 is the bcrypt limit: a longer password would be cut silently.
@@ -12,7 +12,7 @@ export function validateRegistration({ name, email, password } = {}) {
   if (typeof name !== "string" || !isInputLengthValid(name, 3, 35)) {
     return NAME_ERROR;
   }
-  if (typeof email !== "string" || !isValidEmail(email.trim())) {
+  if (typeof email !== "string" || !isValidEmail(normalizeEmail(email))) {
     return EMAIL_ERROR;
   }
   if (typeof password !== "string" || password.length < 10 || password.length > 72) {

@@ -91,6 +91,15 @@
   img {
     width: 245px;
     height: 345px;
+
+    // The picture has no background, so the blur shown before it gets soft edges instead of a hard rectangle.
+    // Next keeps the blur in the style attribute only until the picture loads, then the mask is gone too.
+    &[style*="background-image"] {
+      mask-image:
+        linear-gradient(to right, transparent, #000 35%, #000 65%, transparent),
+        linear-gradient(to bottom, transparent, #000 25%, #000 75%, transparent);
+      mask-composite: intersect;
+    }
   }
 }
 

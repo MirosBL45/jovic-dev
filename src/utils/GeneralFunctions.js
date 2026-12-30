@@ -25,6 +25,12 @@ export function isValidEmail(email) {
   return emailRegex.test(email);
 }
 
+// One address is always one account: no outer spaces and no difference between big and small letters.
+// Used by registration and login, so an email is saved and searched in the same form.
+export function normalizeEmail(email) {
+  return email.trim().toLowerCase();
+}
+
 // Checking if all input fields are filled
 export function areAllFieldsFilled(fields) {
   return fields.every((field) => field.value.trim() !== "");

@@ -4,7 +4,19 @@ import {
   formatDate,
   isInputLengthValid,
   isValidEmail,
+  normalizeEmail,
 } from "./GeneralFunctions";
+
+describe("normalizeEmail", () => {
+  it("gives the same address for big and small letters", () => {
+    expect(normalizeEmail("Jane.Doe@Example.COM")).toBe("jane.doe@example.com");
+    expect(normalizeEmail("jane.doe@example.com")).toBe("jane.doe@example.com");
+  });
+
+  it("removes spaces at the start and the end", () => {
+    expect(normalizeEmail("  Jane@example.com ")).toBe("jane@example.com");
+  });
+});
 
 describe("isValidEmail", () => {
   it("accepts a regular email address", () => {
