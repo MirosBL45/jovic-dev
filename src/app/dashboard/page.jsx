@@ -1,4 +1,5 @@
 // react/next stuff
+import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 
 // components
@@ -16,17 +17,21 @@ export const metadata = {
 async function DashboardPage() {
   // only in development, so the production page never shows the ownerId
   const isDevelopment = process.env.NODE_ENV === "development";
-  const session = isDevelopment ? await getServerSession(authOptions) : null;
+
+  // proxy.js has already sent visitors without a login away, so this is only a safety net
+  const session = await getServerSession(authOptions);
+  if (!session) {
+    redirect("/dashboard/login");
+  }
 
   // the section with posts awaiting approval is rendered only for the admin
-  const adminSession = isDevelopment ? session : await getServerSession(authOptions);
-  const showPendingPosts = canApprovePosts(adminSession, process.env.ADMIN_ID);
+  const showPendingPosts = canApprovePosts(session, process.env.ADMIN_ID);
 
   return (
     <>
       {showPendingPosts && <PendingPosts />}
-      <DashboardClient />
-      {isDevelopment && <DevOwnerId ownerId={session?.user?.ownerId} />}
+      <DashboardClient user={session.user} />
+      {isDevelopment && <DevOwnerId ownerId={session.user?.ownerId} />}
     </>
   );
 }

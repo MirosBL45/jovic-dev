@@ -34,7 +34,7 @@ This project is my personal web portfolio, where you can view my works, download
   - [Learn more about NextAuth](https://next-auth.js.org/)
 - **GoogleProvider**: Used Google Console to enable Google authentication within the application.
   - [Learn more about Google Console](https://cloud.google.com/)
-- **CredentialsProvider**: Login with email and password. Registration is open to everyone, without email verification.
+- **CredentialsProvider**: Login with email and password. Registration is open to everyone, without email verification. Emails are saved and compared in lower case.
 
 ### 7. **Security**
 
@@ -128,7 +128,7 @@ Before every migration: back up production, try the migration on the dev databas
 2. `ownerId` is set at login and kept in the session. Sessions from before this change have no `ownerId`, so the user has to log in again.
 3. `ADMIN_ID` is the `ownerId` of the owner's Google account. The admin can delete any post, everyone else only their own. In development the dashboard shows your `ownerId` at the bottom of the page, so you can copy it into `.env.local` and into Vercel (Production and Preview).
 4. Creating, listing your own, editing and deleting posts need a session. The API checks the rules in `src/utils/postPermissions.js` on every request, and validates posts with `src/utils/postValidation.js`, the same module the dashboard uses (images up to 1 MB each).
-5. `src/proxy.js` redirects `/dashboard` to `/dashboard/login` (307) when there is no login. It only chooses the page, the API still checks every request.
+5. `src/proxy.js` redirects `/dashboard` to `/dashboard/login` (307) when there is no login. It only chooses the page, the API still checks every request. An open dashboard goes to the login page only when the server confirms that the session is gone (`src/utils/isSessionGone.js`), not when the request for the session fails.
 6. `npm run db:migrate-02` sets `ownerId = ADMIN_ID` on every post that has no `ownerId` yet.
 
 ### Post approval

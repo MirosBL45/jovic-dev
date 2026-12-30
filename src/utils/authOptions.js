@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 // stuff for data
 import connectToDB from "@/utils/db";
 import User from "@/models/User";
+import { normalizeEmail } from "@/utils/GeneralFunctions";
 import { MESSAGES } from "@/utils/messages";
 import { deriveOwnerId, isAdmin } from "@/utils/ownerId";
 
@@ -28,7 +29,7 @@ export const authOptions = {
         await connectToDB();
 
         try {
-          const user = await User.findOne({ email: credentials.email });
+          const user = await User.findOne({ email: normalizeEmail(credentials.email) });
 
           if (user) {
             // check password

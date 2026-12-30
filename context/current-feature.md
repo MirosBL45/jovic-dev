@@ -1,4 +1,4 @@
-# Current Feature: 16 — Brzina bloga
+# Current Feature: 17 — Email, paketi i pravila projekta
 
 ## Status
 
@@ -10,76 +10,94 @@ Completed
 
 <!-- Goals & requirements -->
 
-- **Brzina učitavanja cele blog stranice** (zahtev 0): loader se vrti predugo. Razmotriti ceo feature i paginaciju (6 ili 9 postova po stranici) i predložiti optimalno rešenje. Paginacija se ovde ne uvodi; ako se vlasnik saglasi, pravi se `16-a-paginacija-bloga.md` sa opisom izmena (što više serverskog, klijentsko samo u posebnoj komponenti)
-- **Region Vercel funkcija** (nalaz 8, Medium), bez izmene koda:
-  1. potvrditi region cluster-a (potvrđeno, vidi Notes)
-  2. vlasnik na Vercel-u prebacuje Function Region sa `iad1` na `fra1`, uz korake klik po klik; važi od sledećeg deploy-a
-  3. izmeriti pre i posle na produkciji: TTFB i ukupno vreme za `/blog` i jedan post (3 merenja posle jednog „buđenja")
-- **Slike kartica bloga** (nalaz 7, Medium), slike ostaju u bazi:
-  1. nova ruta, npr. `GET /api/posts/[slug]/image`: čita samo prvu sliku odobrenog posta i vraća je kao pravu sliku (`Content-Type` iz data URL-a, telo dekodovano iz base64), sa dugim `Cache-Control`; neodobren ili nepostojeći post → 404
-  2. lista bloga (`getPublicPosts`, `BLOG_LIST_FIELDS`) umesto `image` čita `updatedAt`; kartica dobija adresu slike sa `?v=<updatedAt>`, da izmena slike ne ostane u cache-u
-  3. `BlogsCard.jsx` → `ImageCard.jsx` prosleđuje tu adresu `next/image`-u sa ispravnim `sizes`; putanja se dozvoljava kroz `images.localPatterns` u `next.config.js`; siva pozadina sa talasom svetla ostaje dok se slika ne učita
-  4. izmeriti pre i posle: veličina HTML-a `/blog` i vreme
-- **Nepostojeći post** (nalaz 9, Low): samo odluka vlasnika
+- **Email bez razlike u velikim i malim slovima** (nalaz 3, Low):
+  1. jedna zajednička funkcija u `src/utils/` (`trim` + mala slova), sa testovima; koriste je registracija (`api/auth/register/route.js`) i login (`authOptions.js`)
+  2. pre izmene pročitati emailove u dev bazi (urađeno, vidi Notes) i u produkcionoj, uz odobrenje vlasnika
+- **Paketi, patch i minor** (nalaz 17, Low):
+  1. `next` i `eslint-config-next`, `mongoose` (tačne verzije u `package.json`), `eslint`, `eslint-config-prettier`, `prettier`, `sass`, `vitest`
+  2. pre podizanja pročitati release notes, posle podizanja `npm audit`; bez `npm audit fix --force`
+  3. ako novi `prettier` drugačije formatira fajlove, prvo pitati vlasnika
+- **Pravila projekta** (nalazi 10–12, Low):
+  1. `src/app/not-found.js` postaje serverski, a brojač i povratak na početnu idu u posebnu klijentsku komponentu; uklanja se dupli import `./globals.css`; izgled ostaje isti
+  2. `portfolio/[category]/JustLinks.jsx` dobija kategoriju kao prop i postaje serverska komponenta; izgled i aktivno dugme ostaju isti
+  3. `PostForm.jsx` (220 linija) i `Navbar.jsx` (214): samo odluka vlasnika
+- **Šest nekorišćenih slika u `public/`** (nalaz 15, Info): samo odluka vlasnika
+- **Dashboard i login se naizmenično otvaraju** (review feature-a 15, Low):
+  1. prvo ponoviti problem (blokiran `/api/auth/session`) i proveriti da li je postojao i pre feature-a 15
+  2. predložiti rešenje vlasniku pre koda
+  3. posle popravke i dalje radi: istek sesije dok je dashboard otvoren vodi na login, a ulogovan korisnik koji otvori login ide pravo na dashboard, bez prazne forme
 
 ## Notes
 
 <!-- Any extra notes -->
 
-- Druga popravka posle audita 14; spec: `context/features/16-brzina-bloga.md`, nalazi: `context/features/14-zavrsni-audit-done.md` (brojevi 7, 8 i 9)
+- Treća popravka posle audita 14; spec: `context/features/17-email-paketi-i-pravila.md`, nalazi: `context/features/14-zavrsni-audit-done.md` (brojevi 3, 10, 11, 12, 15 i 17). Naizmenično otvaranje dashboard-a i login-a je iz review-a feature-a 15
 - Otvoreno za potvrdu na startu (odgovori idu ovde, kao Odluke vlasnika):
-  1. nepostojeći post (vraća 200 umesto 404, ali ima `noindex`): ostaviti (preporuka), Proxy sa jednim upitom više po otvaranju posta, ili ukloniti spinner iznad posta
-  2. javni `GET /api/posts`: umesto `image` vraća adresu slike, kao lista bloga (preporuka: da; sajt ga sam ne koristi, dashboard zove samo `?mine=1` i `?pending=1`)
-  3. dashboard (`OwnPosts.jsx`, `PendingPostCard.jsx`) se ne dira u ovom feature-u (preporuka)
-  4. paginacija: da li se pravi `16-a-paginacija-bloga.md` (vidi „Predlog za paginaciju")
-  5. zaštita adrese slike (vidi „Uočeno pri učitavanju", stavka 1)
-- Merenja pre izmena (25.12.2026., živi sajt, `x-vercel-id: fra1::iad1`):
-  1. `/blog`: buđenje TTFB 2,36 s, ukupno 5,11 s; zatim TTFB 0,31 / 0,39 / 0,53 s, ukupno 1,34 / 1,38 / 1,31 s; oko 1.533.500 B sa gzip-om
-  2. `/blog/dark-mode`: TTFB 0,32–0,39 s, ukupno 0,58–0,70 s; 36 KB sa gzip-om
-  3. `/api/posts`: prvi zahtev 4,96 s, zatim 1,31–1,52 s; oko 762 KB sa gzip-om
-  4. 16 postova, prve slike zajedno oko 1 MB (base64); jedna je 426 KB (`future-of-frontend-development`), jedna 146 KB, ostale 8–67 KB
-- Provereno (25.12.2026.):
-  1. region cluster-a, pročitan iz dev baze (`hello`, isti cluster kao produkcija): AWS `EU_CENTRAL_1`, Frankfurt. Zahtev 1 ostaje, a vlasnik ne mora da proverava u Atlas UI
-  2. Vercel: Hobby sme da izabere bilo koji jedan region; Project → Settings → Functions → Function Regions; važi od sledećeg deploy-a
-  3. Vercel Hobby, slike: 5K transformacija, 300K cache read, 100K cache write mesečno; preko limita nove slike dobijaju 402, a već optimizovane rade dalje
-  4. Next 16.4.6 (`image.md`, `server/config.js`): bez `localPatterns` query u adresi slike nije dozvoljen. Kad se `localPatterns` navede, ostale lokalne putanje se blokiraju, a statički import-i se dozvoljavaju sami; slike sajta su statički import-i, pa ih to ne pogađa. `search` traži tačnu vrednost, pa za promenljivi `?v=` mora da se izostavi
-  5. trajanje optimizovane slike je veće od `minimumCacheTTL` (4 sata) i `Cache-Control`-a izvorne slike, pa je dug `Cache-Control` na ruti dovoljan
-- Uočeno pri učitavanju (25.12.2026.):
-  1. bez `search` svako može da traži istu sliku sa izmišljenim `?v=` i tako troši 5K transformacija mesečno. Predlog: ruta vraća 404 ako `v` nije tačan `updatedAt` posta, pa se takva slika ne optimizuje
-  2. odobravanje menja `updatedAt`, pa se adresa slike promeni i bez nove slike; bezopasno, jedna optimizacija više
-  3. prvi put svaka slika traži poseban upit ka bazi; posle toga stiže iz cache-a
-- Predlog za paginaciju: ne sada. Posle izmene slika lista nosi samo tekst kartica, a browser učitava samo slike koje su blizu ekrana, što je ono što bi paginacija donela. Uz 16 postova i otprilike jedan nov na tri meseca, vraća se tek ako merenja posle izmena pokažu da treba; `16-a` tada opisuje serversku paginaciju kroz `?page=`
-- Odluke vlasnika (25.12.2026.), sve po predlogu:
-  1. nepostojeći post ostaje kako jeste (status 200 uz `noindex`)
-  2. javni `GET /api/posts` umesto slike vraća njenu adresu
-  3. dashboard se ne dira
-  4. paginacija se odlaže do merenja posle izmena; `16-a` se sada ne pravi
-  5. ruta za sliku vraća 404 kad verzija u adresi nije tačna
-- Urađeno (25.12.2026.):
-  1. `src/utils/postImage.js` (`getPostImageUrl`, `readImageVersion`, `parseImageDataUrl`), `getPublicPostImage` u `postsData.js`, ruta `GET /api/posts/[slug]/image/[version]`, `images.localPatterns` u `next.config.js`
-  2. `getPublicPosts` umesto slike vraća njenu adresu u istom polju `image`, pa `BlogsCard.jsx` i `ImageCard.jsx` nisu menjani. Verzija u adresi je `updatedAt` u milisekundama
-  3. ruta prihvata samo tačnu putanju, a Next bez ijednog parametra: i vodeća nula ili drugačije zapisan slug daju 404, jer bi se inače ista slika optimizovala iznova
-  4. `Cache-Control` je 31 dan (`immutable`), a ne duže, da slika obrisanog posta ne ostane predugo u cache-u
-  5. `sizes` nije menjan: za uobičajene ekrane već bira ispravnu veličinu (384 px, a 750 px na 2x), a deli ga i portfolio
-  6. README, `coding-standards.md`, `project-overview.md` i `bitne-stvari.md` usklađeni
-- Merenja lokalno, production build na dev bazi (18 postova), pre → posle:
-  1. HTML `/blog`: 5.461.111 B → 137.202 B; sa gzip-om 3.874.275 B → 20.115 B
-  2. ukupno vreme `/blog` (3 merenja posle buđenja): 0,81–1,06 s → 0,12–0,15 s
-  3. slike svih kartica: 2.006.677 B → 187.654 B (širina 384 px), a van ekrana se učitavaju tek pri skrolovanju
-- Provere (25.12.2026.): `lint`, 206 testova u 20 fajlova, `format:check`, `build` i `check:ssr` prolaze. Production server na dev bazi, privremeni test nalog (obrisan, baza ista kao pre: 18 postova, 6 korisnika): sve slike rade; post na čekanju, izmenjen, nepostojeći i pogrešna verzija 404; posle izmene slike i odobravanja kartica pokazuje novu sliku. Headless Chrome: blog u obe teme, siva pozadina pre učitavanja, slike na `/`, `/portfolio`, `/portfolio/websites`, `/blog/dark-mode` i `/contact`, bez grešaka u konzoli
-- Talas svetla dok se slika ne učita je plav (`#0a66c2`, poluprovidan, u obe teme) umesto sivog, na karticama bloga i na stranici posta (odluka vlasnika 25.12.2026.)
-- Vlasnik je pregledao blog lokalno i na Vercel-u prebacio Function Region na `fra1` (25.12.2026.); važi od sledećeg deploy-a. Ostaju merenja na produkciji posle deploy-a
-- Review (25.12.2026.): `lint`, 206 testova, `format:check`, `sass:check` i `check:ssr` prolaze. Nalaz, Low: ruta ne vidi interne parametre Next-a (`nxtP...`, `nxtI...`, `nextInternalLocale`), jer ih Next ukloni pre nje, pa `?v=...&nxtPabc=1` lokalno daje 200 i novu optimizaciju iste slike; odluka 5 zato nije u potpunosti ispunjena. Popravljeno istog dana, po odluci vlasnika: verzija je u putanji (`/api/posts/[slug]/image/[version]`), a `localPatterns` ima `search: ""`, pa Next odbija svaki query (400) pre optimizacije. Sve provere ponovljene i prolaze (204 testa, dev baza, headless Chrome)
-- Pre spajanja u `master` pogledati `/blog` na Preview adresi: slike kroz rutu su do sada proverene samo na lokalnom serveru, ne na Vercel-u
-- Bez promene šeme baze i bez migracije. Opcija 1 (umanjena kopija `thumbnail` u bazi) ostaje samo podsetnik. GIF se ne optimizuje
-- Posle izmena uskladiti rečenicu o base64 slikama u `coding-standards.md` (Images) i `project-overview.md` (rute)
-- Pre koda pročitati: `next/image` i Route Handler-i u Next 16 (`node_modules/next/dist/docs/`)
+  1. čitanje produkcione baze: samo broj emailova sa velikim slovima i broj sukoba, bez ispisa adresa i bez upisa. Ako ih nema, migracija nije potrebna. Ako ih ima bez sukoba, preporuka je migraciona skripta (backup, dev, pa produkcija uz odobrenje), jer login onda i dalje traži tačan email preko indeksa. Ako ima sukoba, odlučuje vlasnik
+  2. verzije: `next` i `eslint-config-next` 16.5.3 umesto 16.5.2 (preporuka), a `mongoose` 9.13.6 kao u spec-u (preporuka; 9.13.7 je objavljen tek 27.12.2026.)
+  3. major verzije `@emailjs/browser` 5, `bcryptjs` 3 i nova `sass` 2: ne dirati (preporuka)
+  4. `PostForm.jsx` i `Navbar.jsx`: ostaviti (preporuka; malo su preko 200 linija, a sečenje premešta mnogo komentara)
+  5. šest nekorišćenih slika: obrisati sve (preporuka; zajedno oko 344 KB, a u 12 je zapisano da ih nijedan drugi sajt ne koristi)
+  6. `not-found.js`: komentar „// Time in seconds" se premešta doslovno, zajedno sa brojačem, u novu klijentsku komponentu (preporuka: da)
+  7. `not-found.js`: popraviti i povratak na početnu koji se ne gasi (vidi „Uočeno pri učitavanju", stavka 1; preporuka: da)
+  8. `src/app/page.js` ima isti dupli import `./globals.css`; ukloniti ga zajedno sa komentarom „// style" iznad njega, koji bi ostao bez koda (nije u spec-u; preporuka: da)
+- Odluke vlasnika (28.12.2026.): sve po predlogu, svih 8 stavki iznad. Za rešenje naizmeničnog otvaranja i dalje se pita posebno, pre koda
+- Provereno (28.12.2026.):
+  1. dev baza: 6 korisnika, produkciona: 2 korisnika; nijedan email sa velikim slovima ili razmacima, nijedan sukob. Migracija nije potrebna
+  2. najnovije verzije: `next` i `eslint-config-next` 16.5.3, `mongoose` 9.13.7, `eslint` 10.17.0, `eslint-config-prettier` 10.2.0, `prettier` 3.10.3, `sass` 1.109.0 (postoji i major 2.3.0), `vitest` 5.1.2
+  3. Next 16.5.2 zatvara 8 advisory-ja (5 High, 3 Medium, objavljeni 15.12.2026.) koji važe i za naš 16.4.6, a `npm audit` ih još ne prijavljuje. Po opisima, sajt nema ono što većina traži (Server Actions, `remotePatterns`, streaming rute, self-hosting, `distDir` u `public/`, Proxy sa uslovom po query-ju). `next/font/google` uz Turbopack koristimo, ali taj propust važi samo za build i traži presretnut saobraćaj
+  4. Next 16.5.3 nema novih izmena koje pogađaju sajt (MCP paket, dokumentacija, testovi). U 16.5.0 pri `next dev` može da se promeni blok sa pravilima u `AGENTS.md`; zadržati ga
+  5. Mongoose 9.13.5–9.13.7: samo ispravke i performanse
+  6. Next 16 `not-found.md`: `not-found` je podrazumevano serverski. Next klijentske komponente iz root `not-found.js` šalje uz svaku stranicu sajta, pa manji klijentski deo pomaže celom sajtu
+  7. nijedna od šest slika nema referencu u kodu i skriptama
+- Uočeno pri učitavanju (28.12.2026.), iz koda, još nije isprobano:
+  1. `not-found.js` pri odlasku sa stranice gasi samo brojač, a ne i `setTimeout`. Ko sa 404 stranice ode npr. na `/contact`, posle 60 s od otvaranja 404 biva prebačen na početnu
+  2. naizmenično otvaranje: kad `/api/auth/session` ne odgovori, next-auth to tretira kao da nema sesije, pa dashboard šalje na login, a login na serveru vidi sesiju i vraća nazad. Preusmeravanje na serveru u login-u postoji od 27.11.2026., pa je problem verovatno stariji od feature-a 15
+- Urađeno (28.12.2026.):
+  1. `normalizeEmail` u `src/utils/GeneralFunctions.js` (sa testovima); koriste je `registerValidation.js`, `api/auth/register/route.js` i `authOptions.js`
+  2. paketi: `next` i `eslint-config-next` 16.5.3, `mongoose` 9.13.6, `eslint` 10.17.0, `eslint-config-prettier` 10.2.0, `prettier` 3.10.3, `sass` 1.109.0, `vitest` 5.1.2; `npm audit` čist, a novi `prettier` ne menja nijedan fajl
+  3. `not-found.js` je serverski, a brojač je u `src/app/NotFoundCounter.jsx`; pri odlasku sa stranice gasi se i povratak na početnu
+  4. `JustLinks.jsx` je serverski i dobija kategoriju kao prop; dupli import `globals.css` je uklonjen iz `not-found.js` i `page.js`
+  5. obrisano šest nekorišćenih slika
+  6. README, `project-overview.md` i `bitne-stvari.md` usklađeni (email malim slovima)
+- Naizmenično otvaranje, ponovljeno u headless Chrome-u na production build-u (28.12.2026.):
+  1. kad `/api/auth/session` ne odgovori ili vrati 500, `/dashboard` i `/dashboard/login` se smenjuju bez prestanka (oko 17 promena za 6 s)
+  2. isto se dešava i kad je dashboard već otvoren, pa zahtev za sesiju ne uspe pri povratku na tab
+  3. postojalo je i pre feature-a 15 (provereno na build-u verzije pre njega)
+  4. istekla sesija dok je dashboard otvoren, odjava, „nazad" posle odjave i zastarela sesija u browser-u rade ispravno
+- Odluke vlasnika posle ponavljanja problema, obe po predlogu:
+  1. dashboard koristi korisnika kog je server već proverio, a na login ide tek kad server potvrdi da sesije nema; bez odgovora ostaje na dashboard-u
+  2. novi blok „nextjs-agent-upgrade", koji je `next dev` 16.5.3 sam dodao u `AGENTS.md`, isključen je sa `experimental.agentUpgrade: false` u `next.config.js` i obrisan
+- Popravka naizmeničnog otvaranja (29.12.2026.):
+  1. `dashboard/page.jsx` prosleđuje korisnika iz serverske sesije, a bez sesije preusmerava na login; `DashboardClient.jsx` pre odlaska na login još jednom pita server (`src/utils/isSessionGone.js`, sa testovima). Komentari su ostali doslovno isti, samo je uvlačenje manje
+  2. „Loading User..." se na dashboard-u više ne prikazuje
+  3. poznato ograničenje: kad zahtev za sesiju ne uspe, dugme za odjavu se ne vidi dok se stranica ponovo ne učita
+  4. provereno u headless Chrome-u na production build-u sa dev bazom: bez odgovora i sa statusom 500 dashboard ostaje otvoren, sa svim postovima i upisanim tekstom u formi; istekla sesija vodi na login; ulogovan korisnik sa login-a ide na dashboard; odjava, „nazad" posle odjave i stara sesija bez `ownerId` rade kao pre
+  5. ceo krug posta preko API-ja (pravljenje, lista, izmena, odbijeno odobravanje, brisanje) radi; test post obrisan (18 postova pre i posle)
+  6. `lint`, 210 testova, `format:check`, `build` i `check:ssr` prolaze
+- Zaobljen blur na karticama projekata (zahtev vlasnika 29.12.2026.):
+  1. uzrok: slike projekata imaju zaobljene, providne uglove u samom fajlu (oko 15,8 px na širini kartice), a kartica nije imala CSS zaobljenje, pa je blur bio pravougaonik dok se slika ne učita (početna i tri kategorije portfolija)
+  2. popravka: `border-radius: var(--medium-border-radius)` na slici u `cards.module.scss`. `/portfolio`, blog i kontakt su već bili zaobljeni
+  3. provereno u headless Chrome-u na početnoj i sve tri kategorije, sa zadržanim slikama: desktop u svetloj i mobilni u tamnoj temi; učitane kartice izgledaju isto. `lint`, 210 testova, `format:check`, `sass:check`, `build` i `check:ssr` prolaze
+  4. slika vlasnika u „About me" je silueta bez pozadine, a blur pre nje je bio pravougaonik sa oštrim ivicama. Odluka vlasnika: omekšati ivice blur-a. Rešeno CSS maskom u `about.module.scss`, koja važi samo dok se slika ne učita. Provereno u headless Chrome-u u obe teme (desktop): blur se stapa sa pozadinom, a učitana slika je ista kao pre. `lint`, 210 testova, `format:check`, `sass:check`, `build` i `check:ssr` prolaze
+- Review (29.12.2026.): svi ciljevi su ispunjeni; `lint`, 210 testova, `format:check`, `sass:check`, `build`, `check:ssr` i `npm audit` prolaze. Uočeno:
+  1. (Low) kad API vrati grešku za listu postova, dashboard umesto greške piše „When you make your first post, it will appear here.", a pri osvežavanju nestane i već prikazana lista. Uzrok je `fetcher` u `DashboardClient.jsx`, koji ne proverava `res.ok`; starije je od ovog feature-a. Isto se sada vidi i kad dashboard ostane otvoren bez podataka o sesiji, pa prijava stvarno istekne. Ponovljeno u headless Chrome-u. Popravljeno po odluci vlasnika (`src/utils/fetchOwnPosts.js`, sa testovima):
+     1. kad osvežavanje ne uspe, prikazana lista ostaje; kad lista ne može da se učita, piše „Something went wrong. Your posts were not loaded.", a čim API proradi, lista se sama učita
+     2. prozor „Your session has expired. Please log in again." iskače kad je dashboard ostao otvoren bez podataka o sesiji, a prijava je istekla; „All right" vodi na login. U ostalim slučajevima istekla prijava vodi pravo na login, kao i pre, jer bi prozor samo blesnuo
+     3. provereno u headless Chrome-u na production build-u sa dev bazom; `lint`, 214 testova, `format:check`, `sass:check`, `build` i `check:ssr` prolaze
+  2. ko bi se na produkciji registrovao velikim slovima između provere (28.12.2026.) i puštanja, ne bi mogao da se prijavi. Posle puštanja ponovo prebrojati takve emailove, samo čitanjem i uz odobrenje vlasnika
+- Vlasnik je u browser-u proverio prijavu preko Google-a (29.12.2026.): radi
+- Provere (28.12.2026.), pre popravke dashboard-a: `lint`, 206 testova, `format:check`, `sass:check`, `build` i `check:ssr` prolaze. Production server na dev bazi: sve stranice i API vraćaju očekivane statuse; registracija sa velikim slovima, zauzet nalog (409), prijava drugačijim slovima (API i forma u browser-u) i pogrešna lozinka rade; test nalog obrisan (6 korisnika pre i posle). 20 slika ekrana pre i posle (404, početna i tri kategorije, desktop i mobilni, obe teme) razlikuje se samo u cifri brojača. 404: povratak na početnu posle 60 s radi, a ko ode na `/contact`, tamo i ostaje
+- Šema baze se ne menja; migracija nije potrebna
+- Pre koda pročitati: Next 16 `not-found` (`node_modules/next/dist/docs/`), Next 16.5 i Mongoose release notes
 - Vitest u ovom okruženju pada sa „Cannot read properties of undefined (reading 'config')" kad je cwd `d:\` (malo slovo); iz `D:\` prolazi — okruženje, ne kod
 - Testiranje:
-  1. Vitest: čitanje data URL-a (tip i telo), adresa slike sa verzijom, polja liste bloga
-  2. ručno na dev bazi: blog lista u oba moda teme, siva pozadina pre učitavanja, izmena slike posta → kartica pokazuje novu sliku, neodobren i nepostojeći post na adresi slike → 404
-  3. merenja pre i posle (region i slike), upisana ovde
-  4. `npm run lint`, `npm run test`, `npm run build`, `npm run check:ssr` prolaze; `npm run sass:check` ako se menjaju stilovi
+  1. Vitest: normalizacija email-a
+  2. ručno na dev bazi: registracija sa velikim slovima u email-u, prijava istim email-om sa drugačijim velikim slovima, poruka za zauzet nalog, prijava preko Google-a
+  3. posle paketa: ceo sajt na dev bazi (blog, post, dashboard, prijava), `npm audit`
+  4. nepostojeća adresa (brojač, povratak na početnu posle 60 s) i portfolio kategorije (aktivno dugme) izgledaju i rade isto kao pre
+  5. dashboard i login: bez odgovora sa `/api/auth/session` nema naizmeničnog otvaranja; istek sesije, prijava (email i Google) i odjava rade kao pre
+  6. `npm run lint`, `npm run test`, `npm run format:check`, `npm run build`, `npm run check:ssr` prolaze; `npm run sass:check` ako se menjaju stilovi
 
 ## History
 
@@ -226,3 +244,15 @@ Stranica bloga više ne nosi slike svih kartica u sebi. Svaka slika sada ima svo
 U adresi slike je vreme poslednje izmene posta, pa posle izmene kartica odmah pokazuje novu sliku. Slika posta na čekanju, nepostojećeg posta i pogrešne verzije ne može da se otvori. U pregledu koda je otkriveno da bi dodavanjem parametara u adresu neko mogao da troši besplatan mesečni broj umanjenih slika, pa je verzija premeštena u samu putanju, a svaki dodatni parametar se odbija. Talas koji se vidi dok se slika ne učita sada je u plavoj boji sajta i ima meku ivicu, po želji vlasnika.
 
 Potvrđeno je da je baza u Frankfurtu, a funkcije sajta su radile u SAD, pa je vlasnik na Vercel-u izabrao Frankfurt. To važi od sledećeg deploy-a, a vremena sa živog sajta pre izmene su zapisana za poređenje. Paginacija bloga se ne uvodi, osim ako merenja posle puštanja u produkciju pokažu da treba. Nepostojeći post ostaje kakav jeste, skriven od pretraživača. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze, ceo tok sa slikama je proveren privremenim test nalogom koji je obrisan, a vlasnik je pregledao blog lokalno. Na Vercel-u slike još nisu proverene, pa ih vlasnik gleda na preview adresi pre spajanja u glavnu granu.
+
+Istog dana je brzina bloga puštena u produkciju. Provera živog sajta potvrdila je da funkcije rade iz Frankfurta, da se slike svih 16 postova prikazuju i da se pogrešne adrese slika odbijaju. Stranica bloga se učitava za oko 0,2 do 0,4 sekunde, a pre je trajalo oko 1,3, i sa kompresijom šalje oko 15 KB umesto oko 1,5 MB. Učitavanje jednog posta je palo sa oko 0,6 na oko 0,3 sekunde. Najsporiji odgovor, pri prvom zahtevu, trajao je oko 2,2 sekunde, a pre izmene oko 5.
+
+### Tuesday, 29.12.2026. | 01:03 — Email, paketi i pravila projekta
+
+Email se pri registraciji i prijavi više ne razlikuje po velikim i malim slovima, ni po razmacima na krajevima, pa jedna adresa uvek znači jedan nalog. Pre izmene su, uz odobrenje vlasnika i samo čitanjem, provereni nalozi u obe baze. Nijedan nije imao velika slova, pa migracija nije bila potrebna. Next.js, paket za bazu i razvojni alati podignuti su na novije verzije u okviru istih major verzija. Nova verzija Next-a zatvara osam objavljenih propusta koje provera zavisnosti još nije prijavljivala. Nove major verzije tri paketa po odluci vlasnika nisu dirane.
+
+Stranica za nepostojeću adresu i dugmad kategorija u portfoliju sada se prave na serveru, a u browser-u radi samo brojač. Usput je ispravljena greška zbog koje je posetilac, i kad ode sa stranice za nepostojeću adresu, posle jednog minuta bio prebačen na početnu. Po odluci vlasnika obrisano je šest nekorišćenih slika, a dve komponente koje su malo preko 200 linija ostaju kakve jesu.
+
+Dashboard i prijava se više ne otvaraju naizmenično kad browser ne dobije podatke o sesiji. Problem je ponovljen i pokazalo se da je postojao i ranije. Dashboard sada koristi korisnika kog je server već proverio, a na prijavu ide tek kad server potvrdi da sesije nema, pa upisani tekst u formi ostaje. Ostaje jedno poznato ograničenje: posle neuspelog zahteva za sesiju dugme za odjavu se ne vidi dok se stranica ponovo ne učita. U pregledu koda je otkriveno i da lista postova u dashboard-u krije grešku i izgleda kao da korisnik nema postova. Sada prikazani postovi ostaju kad osvežavanje ne uspe, a kad lista ne može da se učita, piše poruka koju je vlasnik odobrio.
+
+Na zahtev vlasnika, mutna slika koja se vidi pre učitavanja kartica projekata sada ima iste zaobljene uglove kao i sama slika, a ispred slike vlasnika u sekciji o meni ima meke ivice i stapa se sa pozadinom. Isključeno je i da Next sam upisuje uputstva o novim verzijama u pravila projekta. Lint, testovi, provera stilova i formata, production build i provera serverskog HTML-a prolaze. Prijava, dashboard, blog i portfolio provereni su na production serveru sa dev bazom, uz test nalog i test post koji su obrisani, a vlasnik je proverio prijavu preko Google-a. Posle puštanja u produkciju treba još jednom prebrojati emailove sa velikim slovima, za slučaj da se neko u međuvremenu tako registrovao.

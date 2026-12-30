@@ -122,7 +122,7 @@ Sav sadržaj sajta osim blog postova živi u `src/utils/allData/` (portfolio, te
 ## 9. Auth i uloge
 
 - Prijava: Google ili email + lozinka; registracija bez potvrde email-a (odluka vlasnika)
-- Registracija (od 02): ime 3–35 karaktera, lozinka 10–72 karaktera (72 je limit bcrypt-a), validan email
+- Registracija (od 02): ime 3–35 karaktera, lozinka 10–72 karaktera (72 je limit bcrypt-a), validan email. Email se pri registraciji i prijavi svodi na mala slova, bez razmaka na krajevima (od 17)
 - `ownerId` (od 02): `google:<providerAccountId>` ili `credentials:<id iz baze>` — računa se pri prijavi i nosi u sesiji. Vlasništvo posta se nikad ne određuje po imenu ni po email-u
 - Admin (od 02): korisnik čiji je `ownerId` jednak env varijabli `ADMIN_ID` (Google nalog vlasnika)
 - Pravila:

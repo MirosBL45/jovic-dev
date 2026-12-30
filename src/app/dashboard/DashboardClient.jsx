@@ -12,6 +12,8 @@ import DeletePopUp from "@/components/UIComponents/PopUp/DeletePopUp";
 // import ScrollButton from "@/components/UIComponents/ScrollButton/ScrollButton";
 import OwnPosts from "@/components/PageComponents/dashboard/OwnPosts/OwnPosts";
 import PostForm from "@/components/PageComponents/dashboard/PostForm/PostForm";
+import { fetchOwnPosts } from "@/utils/fetchOwnPosts";
+import { isSessionGone } from "@/utils/isSessionGone";
 import { readErrorMessage } from "@/utils/readErrorMessage";
 import { MESSAGES } from "@/utils/messages";
 
@@ -25,9 +27,15 @@ function headlineOf(editing, sending) {
   return sending ? "Sending This Post..." : "Add New Post";
 }
 
-function DashboardClient() {
-  const session = useSession();
+// `user` comes from the session the server has already checked, so the dashboard works
+// even when the browser can not load the session.
+function DashboardClient({ user }) {
+  const { status } = useSession();
   const router = useRouter();
+
+  // the browser has no session: true once the server did not confirm that, so the dashboard stays open
+  const [staysOpen, setStaysOpen] = useState(false);
+  const checkingSession = status === "unauthenticated" && !staysOpen;
 
   // button sending text
   const [buttonSend, setButtonSend] = useState(false);
@@ -42,28 +50,41 @@ function DashboardClient() {
   const [errorMessage, setErrorMessage] = useState("");
 
   // a session from before ownerId existed: the API answers 401, so the user has to log in again
-  const sessionExpired = session.status === "authenticated" && !session.data?.user?.ownerId;
+  const oldSession = !user?.ownerId;
 
-  const fetcher = (...args) => fetch(...args).then((res) => res.json());
   // catch data of posts
   const { data, mutate, error, isLoading } = useSWR(
-    session.status === "authenticated" && !sessionExpired ? "/api/posts?mine=1" : null,
-    fetcher
+    checkingSession || oldSession ? null : "/api/posts?mine=1",
+    fetchOwnPosts
   );
 
+  // While the dashboard stays open without a session, only the list can tell that the login has expired.
+  // In other cases the effect below opens the login page by itself, and the popup would only flash.
+  const sessionExpired = oldSession || (staysOpen && error?.status === 401);
+
+  // The login page opens only when the server confirms that the session is gone. After a failed
+  // request it would see a logged in user and send them back here, again and again.
   useEffect(() => {
-    if (session.status === "unauthenticated") {
-      router?.push("/dashboard/login");
+    if (status !== "unauthenticated") {
+      return;
     }
-  }, [session.status, router]);
 
-  if (session.status === "loading") {
-    return <p style={{ marginTop: "150px", fontSize: "25px" }}>Loading User...</p>;
-  }
+    let active = true;
+    isSessionGone().then((gone) => {
+      if (!active) {
+        return;
+      }
+      if (gone) {
+        router.push("/dashboard/login");
+      } else {
+        setStaysOpen(true);
+      }
+    });
 
-  if (session.status === "unauthenticated") {
-    return null;
-  }
+    return () => {
+      active = false;
+    };
+  }, [status, router]);
 
   // the form fills with the post, so the page goes up to it
   function handleEdit(post) {
@@ -109,53 +130,52 @@ function DashboardClient() {
     setShowConfirmation(false);
   }
 
-  if (session.status === "authenticated") {
-    return (
-      <>
-        <header className="layoutContainerAll" ref={headerRef}>
-          <h1 className={styles.headline}>{headlineOf(Boolean(editingPost), buttonSend)}</h1>
-        </header>
-        <main className={styles.container}>
-          <OwnPosts
-            posts={data}
-            isLoading={isLoading}
-            editingSlug={editingPost?.slug}
-            disabled={buttonSend}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-          />
-          {/* a new key starts the form again, with the values of the post or empty */}
-          <PostForm
-            key={editingPost?._id ?? "new"}
-            post={editingPost}
-            sending={buttonSend}
-            setSending={setButtonSend}
-            user={session.data?.user}
-            onSaved={mutate}
-            onCancel={() => setEditingPost(null)}
-          />
-        </main>
-        {/* <ScrollButton /> */}
-        {showConfirmation && (
-          <DeletePopUp cancelDelete={cancelDelete} confirmDelete={confirmDelete} />
-        )}
-        {errorMessage && (
-          <Popup
-            message={errorMessage}
-            onClose={() => setErrorMessage("")}
-            showPopup={Boolean(errorMessage)}
-          />
-        )}
-        {sessionExpired && (
-          <Popup
-            message={MESSAGES.SESSION_EXPIRED}
-            onClose={() => signOut({ callbackUrl: "/dashboard/login" })}
-            showPopup={sessionExpired}
-          />
-        )}
-      </>
-    );
-  }
+  return (
+    <>
+      <header className="layoutContainerAll" ref={headerRef}>
+        <h1 className={styles.headline}>{headlineOf(Boolean(editingPost), buttonSend)}</h1>
+      </header>
+      <main className={styles.container}>
+        <OwnPosts
+          posts={data}
+          isLoading={isLoading || checkingSession}
+          notLoaded={Boolean(error) && !data}
+          editingSlug={editingPost?.slug}
+          disabled={buttonSend}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+        />
+        {/* a new key starts the form again, with the values of the post or empty */}
+        <PostForm
+          key={editingPost?._id ?? "new"}
+          post={editingPost}
+          sending={buttonSend}
+          setSending={setButtonSend}
+          user={user}
+          onSaved={mutate}
+          onCancel={() => setEditingPost(null)}
+        />
+      </main>
+      {/* <ScrollButton /> */}
+      {showConfirmation && (
+        <DeletePopUp cancelDelete={cancelDelete} confirmDelete={confirmDelete} />
+      )}
+      {errorMessage && (
+        <Popup
+          message={errorMessage}
+          onClose={() => setErrorMessage("")}
+          showPopup={Boolean(errorMessage)}
+        />
+      )}
+      {sessionExpired && (
+        <Popup
+          message={MESSAGES.SESSION_EXPIRED}
+          onClose={() => signOut({ callbackUrl: "/dashboard/login" })}
+          showPopup={sessionExpired}
+        />
+      )}
+    </>
+  );
 }
 
 export default DashboardClient;
